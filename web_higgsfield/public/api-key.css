@@ -1,0 +1,56 @@
+.key-page { max-width: 850px; padding: 32px 16px; margin: 0 auto; }
+.key-page [hidden] { display: none !important; }
+.key-panel { padding: 26px 28px; }
+.key-head, .key-row, .key-buttons, .key-copy, .key-settings dd { display: flex; align-items: center; gap: 10px; }
+.key-head, .key-row, .key-settings dd { justify-content: space-between; flex-wrap: wrap; }
+.key-panel h2 { margin: 0; font-size: 21px; }
+#keyBadge { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; }
+#keyBadge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+#keyBadge[data-state="ok"], #keyFeedback { color: var(--positive); }
+#keyBadge[data-state="error"], #keyError, #keyRevoke { color: var(--warning); }
+.key-panel p { margin: 10px 0 0; font-size: 13px; line-height: 1.75; }
+.key-intro, .key-foot, #keyDate, #keyOnce p { color: var(--muted); }
+.key-row { margin-top: 22px; border: 1px solid var(--border); border-radius: 8px; padding: 17px; background: var(--inset); gap: 16px; }
+.key-buttons { flex-wrap: wrap; }
+.key-panel h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+#keyMask, .key-settings code, #keyValue { font-family: Consolas, monospace; font-size: 14px; overflow-wrap: anywhere; }
+#keyMask { color: #d7caff; }
+.key-panel button { font-size: 13px; flex-shrink: 0; }
+.key-panel button:not(.primary) { background: #333640; border: 1px solid #454854; padding: 7px 11px; }
+#keyOnce { border-left: 3px solid var(--positive); margin-top: 16px; padding: 12px 16px; background: #1b2c29; border-radius: 4px; }
+#keyOnce label { font-weight: 600; color: #a3f0cf; }
+#keyOnce p, #keyDate { margin-top: 4px; }
+.key-copy { margin-top: 14px; }
+#keyValue { min-width: 0; flex: 1; background: var(--inset); border: 1px solid #58665f; border-radius: 6px; color: var(--text); padding: 9px; }
+#keyDismiss { background: transparent; border: 0; padding: 0; margin-top: 12px; color: #a3f0cf; }
+.key-doc { display: flex; align-items: center; justify-content: space-between; margin: 26px 0 6px; gap: 8px; flex-wrap: wrap; }
+.key-panel h3.key-section { margin: 0; font-size: 16px; }
+.key-doc a { color: var(--accent); font-size: 13px; text-decoration: none; }
+.key-doc a:hover { text-decoration: underline; }
+.key-settings { margin: 0; }
+.key-settings > div { display: grid; grid-template-columns: 120px minmax(0, 1fr); padding: 12px 0; align-items: center; border-bottom: 1px solid var(--border); }
+.key-settings dt { color: var(--muted); }
+.key-settings dd { margin: 0; overflow-wrap: anywhere; }
+#keyCopyUrl { padding: 4px 9px; }
+.key-panel .key-foot { margin-top: 18px; }
+@media (max-width: 740px) {
+  .site-header { gap: 14px; padding-inline: 12px; }
+  .brand span { display: none; }
+  .main-menu { gap: 12px; }
+}
+@media (max-width: 550px) {
+  .key-page { padding: 10px 8px; }
+  .key-panel { padding: 16px; }
+  .key-row, #keyOnce { padding: 12px; }
+  .key-settings > div { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .key-copy { flex-wrap: wrap; }
+  #keyValue { flex: 1 0 100%; width: 100%; }
+  .main-menu .account-icon { display: none; }
+  .site-header { gap: 10px; }
+}
+@media (max-width: 370px) {
+  .site-header { padding-inline: 8px; gap: 8px; }
+  .main-menu { gap: 6px; }
+  .main-menu a { font-size: 12px; }
+  .brand svg { width: 24px; height: 24px; }
+}

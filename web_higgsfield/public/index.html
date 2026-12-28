@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>任务工作台 · Higgsfield</title>
+    <link rel="stylesheet" href="/app.css" />
+    <link rel="stylesheet" href="/accounts.css" />
+    <link rel="stylesheet" href="/workspace.css" />
+    <link rel="stylesheet" href="/api-key.css" />
+  </head>
+  <body>
+    <div id="turnstileBanner" class="turnstile-banner">
+      <span id="turnstileBannerText">需要完成人机验证，请点击弹出的验证小窗</span>
+      <div class="turnstile-banner-actions">
+        <button id="focusTurnstileBtn" type="button" class="primary">置顶验证小窗</button>
+        <button id="cancelTurnstileBtn" type="button" class="danger">取消验证</button>
+      </div>
+    </div>
+    <header class="site-header">
+      <h1 class="brand">
+        <svg aria-hidden="true" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="currentColor"/><path d="M9 9v14m14-14v14" stroke="#211b34" stroke-width="3.4" stroke-linecap="round"/><path d="M14 11.5v9l6.5-4.5z" fill="#211b34"/></svg>
+        <span>Higgsfield</span>
+      </h1>
+      <nav class="main-menu" aria-label="主菜单">
+        <a id="workspaceLink" href="#/" aria-current="page">
+          <svg class="account-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>
+          任务工作台
+        </a>
+        <a id="accountsLink" href="#/accounts">
+          <svg class="account-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.5a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5V20M16 5a3.5 3.5 0 0 1 0 6.5M18 14a5 5 0 0 1 3.5 4.5V20"/></svg>
+          账号与额度
+        </a>
+        <a id="keyLink" href="#/api-key">
+          <svg class="account-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="8" cy="15" r="5"/><path d="m11.5 11.5 9-9m-4 4 3 3m-6 0 2 2"/></svg>
+          API 密钥
+        </a>
+      </nav>
+      <span id="serviceStatus" role="status">正在连接</span>
+    </header>
+    <div id="connectionError" class="account-error" role="alert" hidden></div>
+    <div id="firefoxNotice" role="status" hidden></div>
+    <main id="keyPage" class="key-page" aria-label="API 密钥" hidden>
+      <section class="panel key-panel" aria-labelledby="keyTitle">
+        <header class="key-head">
+          <h2 id="keyTitle">API 密钥</h2>
+          <span id="keyBadge" role="status">正在检查</span>
+        </header>
+        <p class="key-intro">将支持 OpenAI 协议的客户端连接到本机工作台。生成密钥后，兼容服务会自动启动。</p>
+        <div class="key-row">
+          <div>
+            <h3 id="keyLabel">当前密钥</h3>
+            <code id="keyMask">读取中…</code>
+            <p id="keyDate" hidden></p>
+          </div>
+          <div class="key-buttons">
+            <button id="keyRestart" hidden>重试启动</button>
+            <button id="keyGenerate" class="primary" disabled>生成密钥</button>
+            <button id="keyRevoke" hidden>撤销密钥</button>
+          </div>
+        </div>
+        <div id="keyOnce" hidden>
+          <label for="keyValue">请立即复制并保存新密钥</label>
+          <p>离开本页或刷新后将无法再次查看完整密钥。请只将它填写到可信的本机客户端。</p>
+          <div class="key-copy">
+            <input id="keyValue" type="password" autocomplete="off" readonly spellcheck="false" />
+            <button id="keyReveal" aria-controls="keyValue" aria-pressed="false">显示</button>
+            <button id="keyCopy" class="primary">复制密钥</button>
+          </div>
+          <button id="keyDismiss">已保存，关闭显示</button>
+        </div>
+        <p id="keyError" role="alert" hidden></p>
+        <p id="keyFeedback" role="status" hidden></p>
+        <div class="key-doc"><h3 class="key-section">客户端配置</h3><a href="/api-guide/API调用文档.html" target="_blank" rel="noopener">查看调用文档 ↗</a></div>
+        <dl class="key-settings">
+          <div><dt>Base URL</dt><dd><code id="keyEndpoint">—</code><button id="keyCopyUrl" disabled>复制地址</button></dd></div>
+          <div><dt>接口模式</dt><dd>OpenAI Chat Completions</dd></div>
+          <div><dt>示例模型</dt><dd><code>muse_video_2_0</code></dd></div>
+        </dl>
+        <p class="key-foot">密钥可用于查看模型和额度、自动提交文件账号免费任务、查询状态及下载结果。官网和积分任务仍需人工确认。</p>
+      </section>
+    </main>
+    <main id="accountsPage" class="accounts-page" aria-label="账号与额度" hidden>
+      <section class="panel accounts-panel" aria-labelledby="accountsTitle">
+        <header class="account-toolbar">
+          <h2 id="accountsTitle">
+            <svg class="account-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.5a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5V20M16 5a3.5 3.5 0 0 1 0 6.5M18 14a5 5 0 0 1 3.5 4.5V20"/></svg>
+            账号与额度 <span id="accountCount"></span>
+          </h2>
+          <div class="account-tools">
+            <input id="cookieFileInput" class="hidden-file" type="file" multiple accept=".json,.txt" />
+            <button id="browserLogin" class="primary" aria-haspopup="dialog">
+              <svg class="account-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5M3 12h12m-5-5 5 5-5 5"/></svg><span>登录自己的账号</span>
+            </button>
+            <button id="importCookies">
+              <svg class="account-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>导入账号
+            </button>
+            <button type="button" id="exportAccounts" disabled aria-haspopup="dialog" title="导出可重新导入的账号备份">
+              <svg class="account-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>导出账号
+            </button>
+            <button id="checkAccounts" disabled>
+              <svg class="account-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6"/></svg><span>刷新额度</span>
+            </button>
+            <button id="clearAccounts" class="quiet-danger" hidden disabled>清空账号</button>
+          </div>
+          <button id="toggleAccounts" class="icon-button" aria-expanded="true" aria-controls="accountList" aria-label="收起账号" title="收起账号">
+            <svg class="account-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg>
+          </button>
+        </header>
+        <div id="loginUpdate" role="status" hidden></div>
+        <div id="accountNotice" role="status" hidden></div>
+        <div id="accountWindowNotice" class="account-window-notice" role="status" hidden>
+          <span id="accountWindowText"></span>
+          <button type="button" id="openDedicated" hidden>打开独立窗口</button>
+        </div>
+        <div class="account-pages" id="accountPages" hidden>
+          <form class="account-query" role="search" id="accountQuery">
+            <svg class="account-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+            <input id="accountSearch" type="search" aria-label="搜索邮箱或文件名" placeholder="搜索邮箱或文件名" autocomplete="off" spellcheck="false" aria-controls="accountList">
+            <button id="resetQuery" type="button" aria-label="清除查询" title="清除查询" hidden>×</button>
+            <button type="submit" class="primary">查询</button>
+          </form>
+          <div class="account-page-info">
+            <span class="account-order"><svg class="account-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3v14m-3-3 3 3 3-3M9 4h9M9 9h6m-6 5h3"/></svg>最新添加优先</span>
+            <span id="accountRange" role="status" aria-atomic="true"></span>
+          </div>
+          <label class="account-page-size">每页
+            <select id="accountPageSize" aria-label="每页账号数" aria-controls="accountList">
+              <option value="5">5 条</option>
+              <option value="10" selected>10 条</option>
+              <option value="20">20 条</option>
+              <option value="50">50 条</option>
+            </select>
+          </label>
+          <nav class="account-page-nav" id="accountPageNav" aria-label="账号分页"></nav>
+        </div>
+        <div id="accountList" class="account-list" aria-label="账号列表">
+          <div class="account-empty">正在读取本地账号…</div>
+        </div>
+        <div class="account-pages account-pages-bottom" id="accountPageBottom" hidden>
+          <span id="accountPagePosition"></span>
+          <nav class="account-page-nav" id="accountPageNavBottom" aria-label="账号底部分页"></nav>
+        </div>
+      </section>
+    </main>
+    <main id="workspacePage" class="app" aria-label="任务工作台">
+      <section class="panel video-summary" aria-labelledby="videoQuotaTitle">
+        <div class="quota-overview" title="按邮箱去重，合计任务模型最近记录的免费次数，不含积分或图片额度。">
+          <h2 id="videoQuotaTitle">视频额度汇总</h2>
+          <div class="quota-overview-line">
+            <output id="videoTotal" aria-label="剩余免费次数">—</output>
+            <span id="quotaCoverage">读取中…</span>
+          </div>
+        </div>
+        <dl id="videoModels" aria-label="各视频模型剩余免费次数"></dl>
+        <p id="quotaNote" hidden></p>
+      </section>
+      <section class="center">
+        <section class="panel tasks-panel">
+          <div class="panel-head queue-head">
+            <h2>任务队列</h2>
+            <span id="queueStats"></span>
+            <button id="retrySettings" type="button" hidden aria-haspopup="dialog">重试设置</button>
+            <button id="parallelSubmit" class="primary" type="button" hidden>并行提交</button>
+            <button id="clearTasks" class="danger" type="button">清空任务</button>
+          </div>
+          <div id="batchFeedback" role="status" hidden></div>
+          <div id="tasks" class="tasks"></div>
+        </section>
+      </section>
+
+      <section class="panel editor-panel" aria-label="视频生成">
+        <header class="studio-head">
+          <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l15 9-15 9z"/></svg>视频生成</h2>
+          <span id="modelQuota"></span>
+        </header>
+        <div class="studio-body">
+          <div class="reference-tools">
+          <button id="openLibrary" type="button" aria-haspopup="dialog" aria-controls="libraryDialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7V5a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7z M2 10h20"/></svg>素材库
+          </button>
+          <button class="direct-upload" type="button" data-direct-upload="image">＋ 上传图片</button>
+          <button class="direct-upload" type="button" data-direct-upload="video">＋ 上传视频</button>
+          <button class="direct-upload" type="button" data-direct-upload="audio">＋ 上传音频</button>
+          <span id="directUploadStatus" class="direct-upload-status" role="status" aria-live="polite"></span>
+          <span id="klingModeWrap" style="display:none; margin-left:10px;"><select aria-label="Kling 素材模式" id="klingMode" style="padding:2px 6px; font-size:12px;"><option value="frames">首尾帧 (2张)</option><option value="reference">多图参考 (10张)</option></select></span>
+          <div id="references" hidden>
+            <div class="slots">
+            <div class="slot-tools">
+              <button id="clearSelectedAssets" class="danger" type="button">清空当前素材</button>
+            </div>
+            <div>
+              <div class="slot-title">图片素材 <span id="imageCount">0/20</span></div>
+              <div id="imageSlots" class="slot-row"></div>
+            </div>
+            <div>
+              <div class="slot-title">音频素材 <span id="audioCount">0/10</span></div>
+              <div id="audioSlots" class="slot-row"></div>
+            </div>
+            <div>
+              <div class="slot-title">视频素材 <span id="videoCount">0/10</span></div>
+              <div id="videoSlots" class="slot-row"></div>
+            </div>
+          </div>
+          </div>
+          </div>
+          <textarea id="prompt" aria-label="提示词" placeholder="从一个画面开始。描述主体、动作、镜头和声音…" spellcheck="false"></textarea>
+          <div id="mentionPopup" class="mention-popup"></div>
+          <div class="controls">
+            <label class="picker" title="模型"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l10 5.5v10L12 23 2 17.5v-10z M2 7.5L12 13l10-5.5 M12 13v10"/></svg><span id="modelView" aria-hidden="true"></span><select aria-label="模型" id="model"></select></label>
+            <label class="picker" title="比例"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3z"/></svg><span id="ratioView" aria-hidden="true"></span><select aria-label="比例" id="ratio"><option>9:16</option><option>16:9</option><option>1:1</option><option>4:3</option><option>3:4</option><option>21:9</option></select></label>
+            <label class="picker" title="分辨率"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/></svg><span id="resolutionView" aria-hidden="true"></span><select aria-label="分辨率" id="resolution"></select></label>
+            <div class="timing">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 6v6l5 3"/></svg>
+              <select id="duration" hidden></select>
+              <div class="rail"><input type="range" id="seconds" aria-label="时长（秒）"><small id="minSec"></small><small id="maxSec"></small></div>
+              <output id="secView" for="seconds"></output>
+            </div>
+            <button id="addTask" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l15 9-15 9z"/></svg><span id="addTaskLabel">添加并自动提交</span></button>
+          </div>
+          <div class="controls" id="animeControls" style="display:none">
+            <label>动漫风格 <input id="animeStyle" type="text" placeholder="默认自动" maxlength="80"></label>
+            <label>配色 <input id="animePalette" type="text" placeholder="默认自动" maxlength="80"></label>
+            <label>节奏 <select id="animeTempo"><option value="auto">自动</option><option value="slow">慢</option><option value="steady">平稳</option><option value="fast">快</option></select></label>
+            <label>类型 <select id="animeDirection"><option value="auto">自动</option><option value="fight">战斗</option><option value="romance">恋爱</option><option value="family">家庭</option></select></label>
+            <label>对白 <select id="animeLanguage"><option value="">自动</option><option value="ja">日语</option><option value="en">英语</option></select></label>
+            <label>FPS <select id="animeFps"><option value="24">24</option><option value="16">16</option><option value="12">12</option><option value="8">8</option></select></label>
+          </div>
+          <div class="controls" id="genjutsuControls" style="display:none">
+            <label>模式 <select id="genjutsuMode"><option value="motion">动作迁移</option><option value="replace">物体替换</option></select></label>
+            <span class="hint">需要 1 个参考视频和 1–30 张参考图；物体替换最多 10 张参考图。</span>
+          </div>
+          <div class="controls" id="museImageControls" style="display:none">
+            <span class="hint">Muse Image 2.0 生成图片，可选 0–10 张参考图；结果保存到「下载图片」。图片次数不计入上方视频额度。</span>
+          </div>
+        </div>
+        <footer class="studio-foot">
+          <div class="task-routing" id="taskRouting" hidden>
+              <label>任务账号 <select id="taskAccount"></select></label>
+              <label id="taskModeLabel">提交方式 <select id="taskMode">
+                <option value="web">官网确认</option>
+                <option value="credits">积分生成</option>
+              </select></label>
+              <span id="routeHint" role="status"></span>
+            </div>
+          <label class="asset-prompt-toggle"><input id="autoAssetPrompt" type="checkbox" /> 自动素材提示</label>
+          <details class="prefix"><summary>全局前缀</summary>
+            <textarea aria-label="全局前缀" id="globalPromptPrefix" class="global-prefix-input" spellcheck="false" placeholder="可选：全局提示词前缀，添加到任务队列时自动加在提示词最前面（自动保存）"></textarea>
+          </details>
+        </footer>
+      </section>
+      <aside class="side">
+        <section class="panel logs">
+          <div class="panel-head">
+            <h2>日志</h2>
+            <button id="clearLogs">清空</button>
+          </div>
+          <div id="proxyHint" class="hint">请求代理检查中…</div>
+          <pre id="logs"></pre>
+        </section>
+      </aside>
+    </main>
+    <dialog id="libraryDialog" aria-labelledby="libraryTitle">
+      <header class="panel-head">
+        <h2 id="libraryTitle">素材库</h2>
+        <button type="button" id="closeLibrary" aria-label="关闭素材库" autofocus>×</button>
+      </header>
+      <div class="library-body">
+        <input id="fileInput" class="hidden-file" type="file" multiple accept="image/*,audio/*,video/*" />
+        <div class="asset-add-buttons">
+          <button data-add-kind="image">加图片</button>
+          <button data-add-kind="audio">加音频</button>
+          <button data-add-kind="video">加视频</button>
+        </div>
+        <div class="hint">点击素材加入槽位。手动输入 @ 可在提示词里标记素材名。</div>
+        <h3>图片素材</h3>
+        <div id="imageLibrary" class="library"></div>
+        <h3>音频素材</h3>
+        <div id="audioLibrary" class="library"></div>
+        <h3>视频素材</h3>
+        <div id="videoLibrary" class="library"></div>
+      </div>
+      <footer>
+        <span id="libraryCount" role="status"></span>
+        <button type="button" class="primary" id="libraryDone">完成</button>
+      </footer>
+    </dialog>
+    <dialog id="firefoxDialog" aria-labelledby="firefoxHeading">
+      <div class="login-heading"><h2 id="firefoxHeading">连接 Firefox</h2><span id="ffBadge">检测中</span></div>
+      <p id="ffIntro">正在检测当前窗口的连接器…</p>
+      <div id="ffSteps" hidden>
+        <div id="ffShortcut" hidden>
+          <div class="ff-copy"><code id="ffCommand"></code><button data-copy="ffCommand">复制路径</button></div>
+        </div>
+        <p class="ff-note">新窗口不继承现有登录。仅在可信电脑上使用：窗口关闭前，本机其他程序也可能连接其随机调试端口。</p>
+        <details id="ffManual">
+          <summary>已经登录？手动连接原来的 Firefox 窗口</summary>
+          <div class="ff-step"><b>1</b><div>在已登录的 Firefox 新标签页打开<div class="ff-copy"><code id="ffDebug">about:debugging#/runtime/this-firefox</code><button data-copy="ffDebug">复制</button></div></div></div>
+          <div class="ff-step"><b>2</b><div>点击「Temporäres Add-on laden…」（临时载入附加组件），选择下方文件。连接器会自动打开导入页。<div class="ff-copy"><code id="ffManifest"></code><button data-copy="ffManifest">复制路径</button></div></div></div>
+        </details>
+      </div>
+      <p class="ff-note" id="ffScope" hidden>仅同步邮箱和模型剩余次数，不传输 Cookie、密码或令牌。</p>
+      <p id="ffLaunchStatus" role="status" hidden></p>
+      <p id="ffProblem" role="alert" hidden></p>
+      <div class="login-buttons"><button id="ffClose">关闭</button><button id="ffDetect" hidden>重新检测</button><button id="ffLaunch" class="primary" hidden>一键连接新窗口</button><button id="ffSync" class="primary" hidden>读取并导入当前账号</button></div>
+    </dialog>
+    <dialog id="browserLoginDialog" aria-labelledby="browserLoginTitle" aria-describedby="browserLoginDescription">
+      <div class="login-heading">
+        <svg class="account-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="15" rx="3"/><path d="M2 8h20M6 5.5h.1M9 5.5h.1M9 21h6M12 18v3"/></svg>
+        <h2 id="browserLoginTitle">浏览器登录并自动导入</h2>
+      </div>
+      <p id="browserLoginDescription">独立窗口只用于这次登录。请手动完成登录，不需要把密码或验证码交给本程序。</p>
+      <div class="login-info">
+        <strong>登录完成后自动生成兼容 JSON</strong>
+        <p>程序会读取当前 Higgsfield 会话、账号邮箱和网页免费次数，保存为可再次导入的 JSON 并立即加入账号池。成功后独立窗口会自动关闭。</p>
+      </div>
+      <p id="browserLoginStatus" role="status">正在准备独立登录窗口…</p>
+      <div class="login-buttons">
+        <button id="browserLoginCancel" type="button" hidden>取消登录</button>
+        <button id="browserLoginClose" type="button" class="primary">完成</button>
+      </div>
+    </dialog>
+    <dialog id="loginDialog" aria-labelledby="loginTitle" aria-describedby="loginDescription">
+      <div class="login-heading">
+        <svg class="account-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
+        <h2 id="loginTitle">授权积分账号</h2>
+      </div>
+      <p id="loginDescription" role="status"></p>
+      <div id="loginWorkspaces" hidden>
+        <label for="officialWorkspace">工作区</label>
+        <select id="officialWorkspace"></select>
+      </div>
+      <div class="login-info">
+        <strong>关联后可在任务队列选择此账号</strong>
+        <p>网页免费次数需要在独立的官网窗口登录同一邮箱后同步。使用网页权益时在官网确认，选择积分生成时会先显示预估费用。</p>
+      </div>
+      <p id="loginProblem" class="account-error" role="alert" hidden></p>
+      <div class="login-buttons">
+        <button id="cancelLogin" type="button">取消</button>
+        <button id="startLogin" type="button" class="primary">前往官网授权</button>
+      </div>
+    </dialog>
+    <dialog id="accountExportDialog" aria-labelledby="accountExportTitle" aria-describedby="accountExportNote">
+      <form id="accountExportForm">
+        <h2 id="accountExportTitle">导出账号备份</h2>
+        <p id="accountExportNote">导出的 JSON 可以从「导入账号」重新导入。以后导入的 JSON 会保存原内容并原样导出；TXT 会保留原内容，导出时转换为兼容 JSON。多个账号下载为 ZIP。</p>
+        <fieldset>
+          <legend>导出范围</legend>
+          <label><input type="radio" name="scope" value="all" checked>全部账号<b></b></label>
+          <label><input type="radio" name="scope" value="page"><span id="accountExportPage">当前页</span><b></b></label>
+        </fieldset>
+        <div class="login-buttons">
+          <button type="button" id="accountExportCancel">取消</button>
+          <button type="submit" class="primary" id="accountExportDownload">下载账号备份</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="failureDialog" aria-labelledby="failureTitle">
+      <h2 id="failureTitle">失败详情</h2>
+      <p id="failureMeta"></p>
+      <p id="failureReason"></p>
+      <p id="failureHint" role="status"></p>
+      <div class="batch-actions">
+        <button type="button" id="failureRead" class="primary">重新查询原因</button>
+        <button type="button" id="failureClose" autofocus>关闭</button>
+      </div>
+    </dialog>
+    <dialog id="retryDialog" aria-labelledby="retryTitle">
+      <form id="retryForm">
+        <h2 id="retryTitle">自动重试设置</h2>
+        <p>首次提交失败后，依次切换 <strong>3 个不同于首次账号的可用账号</strong>，每个账号最多尝试 3 次，总计最多 9 次重试。已确认的生成失败也适用。</p>
+        <p>账号无额度、授权失效或繁忙时，会跳过或等待；没有符合条件的账号则停止。不会自动使用积分。</p>
+        <div class="retry-fields">
+          <label>最多重试次数<input type="number" id="retryMax" required min="0" max="9" step="1"><small>9 为 3 个账号各 3 次；0 关闭自动重试</small></label>
+          <label>重试间隔（秒）<input type="number" id="retryInterval" required min="10" max="3600" step="1"><small>10–3600 秒；平台要求更久时以平台为准</small></label>
+        </div>
+        <p>已排定的重试可在任务上单独停止。提交结果不明或仍在生成时只查询进度，避免重复提交；确认生成失败后才会换号重新生成。</p>
+        <div id="retryProblem" role="alert" hidden></div>
+        <div class="batch-actions">
+          <button type="button" id="retryClose">取消</button>
+          <button type="submit" class="primary" id="retrySave">保存设置</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="parallelDialog" aria-labelledby="parallelTitle">
+      <h2 id="parallelTitle">并行提交 · 仅用免费次数</h2>
+      <p id="batchPolicy"></p>
+      <div id="batchRows"></div>
+      <p>仅分配给有免费次数的空闲账号，同一账号一次 1 条。未分配的任务保留为待提交。平台返回并发限制时按重试设置处理，不自动改用积分。</p>
+      <div class="batch-actions">
+        <button type="button" id="batchCancel" autofocus>取消</button>
+        <button class="primary" type="button" id="batchConfirm">确认提交</button>
+      </div>
+    </dialog>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

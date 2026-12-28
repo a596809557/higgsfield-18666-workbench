@@ -1,0 +1,585 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Higgsfield API 调用指南 · 18666 工作台</title>
+<style>
+*{box-sizing:border-box}html{scroll-padding-top:24px}body{margin:0;background:#f8fafc;color:#182b40;font:15px/1.78 "Segoe UI","Microsoft YaHei UI",sans-serif}a{color:#1659af;text-decoration:underline;text-underline-offset:4px}a:hover{color:#02756d}main{display:grid;grid-template-columns:238px minmax(0,1fr);max-width:1250px;margin:0 auto;gap:48px;padding:0 32px 64px}
+aside{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:42px 0}strong{color:#0e3047}nav{display:grid;gap:3px}nav a{color:#43566b;text-decoration:none;display:flex;align-items:center;gap:12px;font-size:14px;padding:8px 12px;border-radius:6px}nav a:hover,nav a.on{background:#e0f0ed;color:#075e55}i{font:12px Consolas,monospace;color:#337469}aside p{font-size:13px;color:#587080;margin:0 12px 24px}aside h2{font-size:21px;margin:0 12px 4px;letter-spacing:-.5px}aside footer{border-top:1px solid #d6dfe7;margin:20px 12px;padding:15px 0;font-size:12px;color:#516577;line-height:2}
+article{min-width:0;padding:44px 0 20px}article>small{font:600 12px "Segoe UI",sans-serif;letter-spacing:2px;color:#0c7568}h1{letter-spacing:-1px;font-size:clamp(27px,3vw,40px);margin:8px 0;line-height:1.35}article>h2{font-size:23px;line-height:1.5;margin:44px 0 14px;padding-top:20px;border-top:1px solid #ced9df}h3{margin:30px 0 8px;font-size:17px}p{margin:12px 0;overflow-wrap:anywhere}.note{background:#e4f3f0;border-left:3px solid #258376;padding:12px 16px;border-radius:0 6px 6px 0}.tbl{max-width:100%;overflow:auto;margin:16px 0;border:1px solid #d9e0e8;border-radius:8px;background:white}table{border-collapse:collapse;text-align:left;font-size:14px;line-height:1.65;width:100%}thead{background:#edf2f7}td,th{padding:10px 13px;vertical-align:top}td{border-top:1px solid #e0e6ed;min-width:94px}td:first-child{font-weight:550}td:last-child{min-width:174px}code{font: .92em/1.5 Consolas,"Courier New",monospace;background:#e9eef5;color:#1e466c;padding:2px 4px;border-radius:4px;overflow-wrap:anywhere}.sample{border-radius:9px;background:#13273b;color:#e3eef6;margin:16px 0;overflow:hidden}.bar{padding:8px 16px;background:#20384d;display:flex;align-items:center;justify-content:space-between;color:#adcbce;letter-spacing:1px;font:600 11px "Segoe UI",sans-serif}button{font:12px "Microsoft YaHei UI",sans-serif;color:#ebffff;background:#2e4e64;border:1px solid #587587;border-radius:5px;cursor:pointer;padding:5px 10px}button:hover{background:#356279}pre{padding:16px 18px;overflow:auto;line-height:1.6;font-size:14px;margin:0}pre code{white-space:pre;padding:0;background:none;color:inherit;font-size:13.5px}
+@media(max-width:890px){main{display:block;padding:0 18px 48px}aside{position:static;padding:20px 0 0}aside h2,aside footer,aside p{display:none}nav{grid-template-columns:1fr 1fr}nav a{font-size:13px;gap:6px;padding:4px}article{padding:20px 0}article>h2{font-size:21px;margin-top:28px}td,th{padding:8px 10px}}
+@media print{body{background:white;font-size:11pt}main{display:block;padding:0}aside,.bar{display:none}article{padding:0}h2,h3{break-after:avoid}tr,.sample{break-inside:avoid}pre,pre code{white-space:pre-wrap;color:#102c46;overflow-wrap:anywhere}.sample{background:#f0f4f7;border:1px solid #d0d9e2}.tbl{overflow:visible}table{font-size:10pt}a{color:inherit}}
+</style></head><body><main>
+<aside><h2>Higgsfield</h2><p>本机视频工作台　/　API</p><nav><a href="#part-01"><i>01</i>连接与首次调用</a><a href="#part-02"><i>02</i>接口与兼容范围</a><a href="#part-03"><i>03</i>模型与参数</a><a href="#part-04"><i>04</i>Chat Completions 调用</a><a href="#part-05"><i>05</i>选择账号与查看额度</a><a href="#part-06"><i>06</i>任务查询与下载</a><a href="#part-07"><i>07</i>错误与排查</a><a href="#part-08"><i>08</i>文件与验证</a></nav><footer>OpenAI 兼容示例　v1.0<br>工作台　127.0.0.1:18666<br>接口　　127.0.0.1:18667/v1<br><a href="openapi.json">OpenAPI 3.1 定义</a>　<a href="API调用文档.md">Markdown</a></footer></aside>
+<article><small>DEVELOPER GUIDE　 /　 LOCAL API</small><h1 id="Higgsfield-API-调用指南">Higgsfield API 调用指南</h1>
+<p>将 OpenAI 客户端接到本机 18666 视频工作台。可查询模型和额度、自动提交免费生成任务，或按任务 ID 读取状态并下载已有视频。</p>
+<p class="note"><strong>调用边界</strong>　默认 <code>execution=import</code> 时，创建请求会立即进入本地调度队列，自动使用已核实的文件导入账号免费次数，无需逐条点击「提交」，不会改用积分。返回的是任务回执，不会立即返回视频。显式选择 <code>firefox</code>、<code>web</code> 或 <code>credits</code> 仍需人工确认。</p>
+<h2 id="part-01">01　连接与首次调用</h2>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>配置项</th>
+<th>填写内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>工作台</td>
+<td><a href="http://127.0.0.1:18666/">http://127.0.0.1:18666/</a>　原生接口以 <code>/api</code> 开头</td>
+</tr>
+<tr>
+<td>Base URL</td>
+<td><code>http://127.0.0.1:18667/v1</code>　在工作台生成密钥后自动启动</td>
+</tr>
+<tr>
+<td>API Key</td>
+<td>在<a href="http://127.0.0.1:18666/#/api-key">API 密钥</a>页面生成并复制</td>
+</tr>
+<tr>
+<td>接口模式</td>
+<td>OpenAI Chat Completions。客户端若自动补 <code>/v1</code>，只填 <code>http://127.0.0.1:18667</code></td>
+</tr>
+<tr>
+<td>示例模型</td>
+<td><code>muse_video_2_0</code></td>
+</tr>
+<tr>
+<td>客户端自动重试</td>
+<td>建议设为 <code>0</code>，避免创建重复生成任务。FRAME 接口支持 <code>Idempotency-Key</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="在网页生成密钥">在网页生成密钥</h3>
+<ol>
+<li>启动本机工作台，在顶部菜单进入 <a href="http://127.0.0.1:18666/#/api-key">API 密钥</a>，点击「生成密钥」。</li>
+<li>看到「服务运行中」后，点击「复制密钥」，立即保存到可信客户端的 API Key 栏。无需包含 <code>Bearer</code> 前缀。点击「复制地址」即可获得 Base URL。</li>
+<li>完整密钥只在本次生成后提供。离开页面、刷新或点击「已保存，关闭显示」后，页面只保留末四位。若遗失，请点击「重新生成」并同步更新各客户端。</li>
+</ol>
+<p>服务保留一把有效密钥。重启工作台后自动恢复。重新生成会立即使旧密钥失效，撤销会停止本机兼容服务。如果 18667 被独立启动的旧网关占用，请先关闭那个网关，再回到页面重试。无需再单独启动 <code>gateway.mjs</code>。</p>
+<h3 id="可选的只读检查">可选的只读检查</h3>
+<p>桌面客户端完成上述设置即可使用。要执行文档里的 PowerShell 和 Python 示例，可在 <code>OpenAI-API</code> 目录打开 PowerShell，粘贴刚才保存的密钥。下方命令只查询模型。</p>
+<div class="sample"><div class="bar"><span>POWERSHELL</span><button type="button">复制代码</button></div><pre tabindex="0"><code>Set-Location '.\OpenAI-API'
+$base = 'http://127.0.0.1:18667/v1'
+$inputKey = Read-Host '输入网页生成的本机密钥' -AsSecureString
+$env:HF_LOCAL_API_KEY = [Net.NetworkCredential]::new('', $inputKey).Password
+$inputKey.Dispose()
+$headers = @{ Authorization = &quot;Bearer $env:HF_LOCAL_API_KEY&quot; }
+(Invoke-RestMethod &quot;$base/models&quot; -Headers $headers).data.id
+</code></pre></div>
+<p>看到模型列表即连接成功。后续示例沿用该窗口的变量。结束后关闭该 PowerShell 窗口，或清除本次客户端变量。不要把密钥发到聊天或日志里。</p>
+<h3 id="创建第一条任务">创建第一条任务</h3>
+<p>下面的命令把随附的 <code>request.json</code> 提交一次。文件使用 UTF-8，可直接编辑其中的提示词。默认采用工作台的文件账号分配方式。只有 Firefox 或官方账号时，先看第 05 节。</p>
+<div class="sample"><div class="bar"><span>POWERSHELL</span><button type="button">复制代码</button></div><pre tabindex="0"><code>$reply = Invoke-RestMethod &quot;$base/chat/completions&quot; -Method Post -Headers $headers -ContentType 'application/json' -InFile '.\request.json'
+$reply.choices[0].message.content
+$id = $reply.video_id
+Invoke-RestMethod &quot;$base/videos/$id&quot; -Headers $headers
+</code></pre></div>
+<p>请在<a href="http://127.0.0.1:18666/#/">任务工作台</a>查看自动调度状态。<code>queued</code> 且没有 <code>requires_action</code> 表示已入队，无须再点「提交」。只想验证连接时，请执行上面的只读检查；创建示例会消耗可用免费次数。</p>
+<h3 id="清除客户端变量">清除客户端变量</h3>
+<div class="sample"><div class="bar"><span>POWERSHELL</span><button type="button">复制代码</button></div><pre tabindex="0"><code>Remove-Item Env:HF_LOCAL_API_KEY
+Remove-Variable headers
+</code></pre></div>
+<p>以上命令不会让密钥失效。若要停用，请在工作台的「API 密钥」页面点击「撤销密钥」。已创建的任务仍保留。</p>
+<h2 id="part-02">02　接口与兼容范围</h2>
+<p>以下路径都相对于 Base URL。所有请求都要带 <code>Authorization: Bearer &lt;本机密钥&gt;</code>。推荐使用 <code>Content-Type: application/json</code>。只允许本机客户端和同源请求，未启用浏览器跨域访问。</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>路径</th>
+<th>返回内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/models</code></td>
+<td>OpenAI 格式的模型列表</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/chat/completions</code></td>
+<td>聊天回执或 SSE 事件流，默认每次创建并提交一条免费任务</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/videos</code></td>
+<td>默认创建并提交免费任务，直接返回视频任务对象</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/videos/{video_id}</code></td>
+<td>读取本地任务当前状态</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/videos/{video_id}/content</code></td>
+<td>取得已有的 MP4 文件</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/higgsfield/quotas</code></td>
+<td>本地扩展，读取工作台的额度汇总</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/higgsfield/accounts</code></td>
+<td>本地扩展，列出可指定的 Firefox 和官方账号</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>兼容范围</strong>　支持 OpenAI Models 和 Chat Completions 的上述子集。<code>/videos</code> 沿用旧版 Videos API 的对象结构，使用 Higgsfield 模型 ID。这套调用只访问本机。<code>/v1</code> 下未实现 <code>/responses</code>、工具调用、图像生成、独立文件接口或视频列表。客户端测试连接时若自动向聊天端点发消息，也会创建并提交免费生成任务。</p>
+<h3 id="字字动画视频插件-FRAME">字字动画视频插件（FRAME）</h3>
+<p>沿用本机已有密钥，插件地址可保留 <code>http://127.0.0.1:18667/v1</code>。插件会自动处理地址后缀。自行对接请从 <code>http://127.0.0.1:18667</code> 开始拼接下表路径，<strong>不要再加一层 /v1</strong>。每个请求均需 <code>Authorization: Bearer &lt;本机密钥&gt;</code>。</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>路径</th>
+<th>用法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/api/v1/me</code></td>
+<td><code>videoModels</code> 返回本地模型 ID、分辨率和时长范围</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/v1/media</code></td>
+<td>每次发一个文件的原始字节，设真实 <code>Content-Type</code> 和按 UTF-8 百分号编码的 <code>X-File-Name</code>。也可发送单文件 multipart 表单。成功返回 <code>mediaId</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/v1/videos</code></td>
+<td>发送 JSON，<code>media</code> 为按顺序排列的 <code>mediaId</code> 数组。自动进入导入账号队列，返回 <code>task_id</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/v1/videos/{task_id}</code></td>
+<td>轮询 <code>status</code>。<code>awaiting_confirmation</code> 表示需要到工作台操作，可下载时为 <code>completed</code>，失败为 <code>failed</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/v1/videos/{task_id}/file</code></td>
+<td>获取 MP4。文件未就绪时返回 409</td>
+</tr>
+</tbody>
+</table></div>
+<p>例如选择 <code>seedance_2_6</code>，传 <code>duration: 10</code>、<code>ratio: "16:9"</code>、<code>resolution: 720</code>、<code>prompt</code> 和七个素材 ID。单文件不超过 100 MiB，支持 PNG、JPEG、WebP、MP4、WAV、MP3 等。素材按图片、视频、音频分组，各组内保持请求顺序。Kling 仅支持 480P 图片参考，1–2 张用首尾帧，3–10 张用多图参考。</p>
+<p>正常导入账号调用会直接返回 <code>queued</code>，保持插件运行并按任务 ID 轮询；无需点击工作台的「提交」。<code>queue</code> 和 <code>optimize_prompt</code> 可传布尔值，但不改变默认自动入队行为，也不会改写提示词。若返回失败，请检查账号免费额度及任务错误信息。</p>
+<h2 id="part-03">03　模型与参数</h2>
+<p>模型 ID 区分大小写。<code>size</code> 采用宽×高，输入时用小写英文字母 <code>x</code>。省略尺寸使用该行首个竖屏尺寸。<code>seconds</code> 默认 <code>"4"</code>，支持表内的整秒值，客户端优先传字符串。</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>model</th>
+<th>可用时长</th>
+<th>size</th>
+<th>image_ids 上限</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kling_4_5_preview</code></td>
+<td>3–45 秒</td>
+<td><code>480x854</code> / <code>854x480</code></td>
+<td>10 张；1–2 张用首尾帧，3–10 张用多图参考</td>
+</tr>
+<tr>
+<td><code>muse_video_2_0</code></td>
+<td>4–20 秒</td>
+<td><code>720x1280</code> / <code>1280x720</code></td>
+<td>20 张</td>
+</tr>
+<tr>
+<td><code>seedance_2_6</code></td>
+<td>4–30 秒</td>
+<td><code>720x1280</code> / <code>1280x720</code></td>
+<td>30 张</td>
+</tr>
+<tr>
+<td><code>seedance_2_6_flash</code></td>
+<td>4–30 秒</td>
+<td><code>720x1280</code> / <code>1280x720</code></td>
+<td>10 张</td>
+</tr>
+<tr>
+<td><code>cameo</code></td>
+<td>4–30 秒</td>
+<td><code>1080x1920</code> / <code>1920x1080</code></td>
+<td>必须 1–10 张</td>
+</tr>
+<tr>
+<td><code>happy_wan</code></td>
+<td>2–45 秒</td>
+<td>上述全部 6 个尺寸</td>
+<td>10 张</td>
+</tr>
+<tr>
+<td><code>animation_studio_video</code></td>
+<td>3–45 秒</td>
+<td><code>480x854</code> / <code>854x480</code> / <code>1080x1920</code> / <code>1920x1080</code></td>
+<td>10 张</td>
+</tr>
+<tr>
+<td><code>hf_mult_motion_control</code></td>
+<td>4–30 秒</td>
+<td><code>480x854</code> / <code>854x480</code> / <code>720x1280</code> / <code>1280x720</code></td>
+<td>必须 1–30 张，物体替换最多 10 张；另需 1 个参考视频</td>
+</tr>
+</tbody>
+</table></div>
+<p>工作台另外支持图片模型 <code>muse_image_2_0</code>，可选 1K/2K。它不属于 <code>/v1/videos</code>，也不会出现在视频 API 的 <code>GET /v1/models</code> 中。原有两个模型 <code>seedance_2_6_flash</code> 和 <code>happy_wan</code> 为兼容历史任务保留。表中列出的是本地参数校验范围。账号可用性和实际成片规格由提交时的服务决定。Cameo 和 Genjutsu 的实际时长、比例可随参考素材变化。<code>GET /models</code> 仅列出视频 API 支持的模型，不能据此判断某个账号的免费次数。模型对象的 <code>created: 0</code> 表示没有提供发布日期。</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>参数</th>
+<th>适用接口</th>
+<th>规则</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model</code></td>
+<td>两个 POST</td>
+<td>必填，选用上表 ID</td>
+</tr>
+<tr>
+<td><code>messages</code></td>
+<td>聊天</td>
+<td>必填数组。仅使用最后一条 <code>role=user</code> 的 <code>content</code>。支持字符串或 <code>type=text</code> 的内容块数组。不会合并系统消息与对话历史</td>
+</tr>
+<tr>
+<td><code>prompt</code></td>
+<td>视频</td>
+<td>必填文本，不能全为空白，长度至多 32000 个 UTF-16 代码单元。聊天提取的文本也受此限</td>
+</tr>
+<tr>
+<td><code>stream</code></td>
+<td>聊天</td>
+<td>布尔值，默认 <code>false</code>。<code>true</code> 只分段返回任务回执</td>
+</tr>
+<tr>
+<td><code>seconds</code>、<code>size</code></td>
+<td>两个 POST</td>
+<td>按模型表填写。聊天接口中为本地扩展字段</td>
+</tr>
+<tr>
+<td><code>execution</code>、<code>account_id</code></td>
+<td>两个 POST</td>
+<td>本地扩展，指定工作台提交方式和相应账号，详见第 05 节</td>
+</tr>
+<tr>
+<td><code>image_ids</code></td>
+<td>两个 POST</td>
+<td>本地扩展，已有图片素材 ID 的 JSON 数组。默认空数组，Cameo 必填</td>
+</tr>
+<tr>
+<td><code>video_ids</code></td>
+<td>两个 POST</td>
+<td>本地扩展，已有视频素材 ID 的 JSON 数组。Genjutsu 必须恰好传 1 个</td>
+</tr>
+<tr>
+<td><code>genjutsu_mode</code></td>
+<td>两个 POST</td>
+<td><code>hf_mult_motion_control</code> 专用。<code>motion</code>（默认，动作迁移）或 <code>replace</code>（物体替换）</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>temperature</code>、<code>top_p</code>、<code>max_tokens</code>、<code>max_completion_tokens</code> 在聊天请求中可传但不参与视频参数计算。<code>n</code> 只能为 <code>1</code>。其他未列出的顶层参数会被拒绝。</p>
+<p>GET /v1/models 保留 id、object、created、owned_by。扩展字段 name、type、minDuration、maxDuration、durations（全部整数秒）、sizes（宽x高）、qualities、resolutions、ratios、referenceImage、minReferenceImages、maxReferenceImages 表示本机任务接口接受的规格。</p>
+<p>JSON 和文本参数上限 256 KiB。POST /v1/videos 支持 multipart/form-data：使用 input_reference 上传图片，多图按顺序重复该字段，也接受 input_reference[]、image[] 和 images[]。图片支持 PNG、JPEG、WebP、BMP，合计最大 100 MiB。与 JSON 的 image_ids 二选一；不接受图片 URL。文件先存入本机工作台，再自动创建并调度免费生成任务。</p>
+<pre><code>curl -X POST "http://127.0.0.1:18667/v1/videos" -H "Authorization: Bearer YOUR_API_KEY" -F "model=kling_4_5_preview" -F "prompt=镜头缓慢推近" -F "seconds=10" -F "size=854x480" -F "input_reference=@start.png" -F "input_reference=@end.png"</code></pre>
+<h2 id="part-04">04　Chat Completions 调用</h2>
+<h3 id="HTTP-请求">HTTP 请求</h3>
+<p>在 PowerShell 中也可以使用下方 cURL 命令。它和第 01 节的创建请求效果相同，选一种执行即可。</p>
+<div class="sample"><div class="bar"><span>POWERSHELL</span><button type="button">复制代码</button></div><pre tabindex="0"><code>curl.exe -sS &quot;$base/chat/completions&quot; -H &quot;Authorization: Bearer $env:HF_LOCAL_API_KEY&quot; -H &quot;Content-Type: application/json&quot; --data-binary '@request.json'
+</code></pre></div>
+<p><code>request.json</code> 的内容如下。</p>
+<div class="sample"><div class="bar"><span>JSON</span><button type="button">复制代码</button></div><pre tabindex="0"><code>{
+  &quot;model&quot;: &quot;muse_video_2_0&quot;,
+  &quot;messages&quot;: [
+    { &quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;清晨的湖面，镜头沿着水面缓慢向前移动，远山被薄雾笼罩。&quot; }
+  ],
+  &quot;seconds&quot;: &quot;4&quot;,
+  &quot;size&quot;: &quot;1280x720&quot;,
+  &quot;stream&quot;: false
+}
+</code></pre></div>
+<h3 id="非流式回执">非流式回执</h3>
+<p>以下为格式示例。<code>id</code> 标识本次聊天返回，查询任务时请保存顶层的 <code>video_id</code>。<code>finish_reason=stop</code> 只表示回执已结束。</p>
+<div class="sample"><div class="bar"><span>JSON</span><button type="button">复制代码</button></div><pre tabindex="0"><code>{
+  &quot;id&quot;: &quot;chatcmpl-78795e87-ecb4-43a0-919e-3ce254f2b9ea&quot;,
+  &quot;object&quot;: &quot;chat.completion&quot;,
+  &quot;created&quot;: 1798000000,
+  &quot;model&quot;: &quot;muse_video_2_0&quot;,
+  &quot;video_id&quot;: &quot;video_f5a8bb34-674d-4e6e-b7dc-28bc93209493&quot;,
+  &quot;choices&quot;: [{
+    &quot;index&quot;: 0,
+    &quot;message&quot;: {
+      &quot;role&quot;: &quot;assistant&quot;,
+      &quot;content&quot;: &quot;视频任务 video_f5a8bb34-674d-4e6e-b7dc-28bc93209493 已自动入队，无需在工作台逐条点击提交。&quot;
+    },
+    &quot;finish_reason&quot;: &quot;stop&quot;
+  }]
+}
+</code></pre></div>
+<h3 id="Python-SDK-和流式回执">Python SDK 和流式回执</h3>
+<p>本例用 <code>openai==2.14.0</code> 验证过。建议安装到虚拟环境，以下命令仍在同一个 PowerShell 中执行。<code>client.py</code> 无参数时只列模型。</p>
+<div class="sample"><div class="bar"><span>POWERSHELL</span><button type="button">复制代码</button></div><pre tabindex="0"><code>python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install openai==2.14.0
+.\.venv\Scripts\python.exe .\client.py
+</code></pre></div>
+<p>在同一环境中运行以下 Python 示例会新增并提交一条免费任务。返回体为 <code>text/event-stream</code>，先发送角色，再发送文本，最后发送终止块和 <code>data: [DONE]</code>。进度要另行查询。</p>
+<div class="sample"><div class="bar"><span>PYTHON</span><button type="button">复制代码</button></div><pre tabindex="0"><code>import os
+from openai import OpenAI
+
+client = OpenAI(
+    base_url=&quot;http://127.0.0.1:18667/v1&quot;,
+    api_key=os.environ[&quot;HF_LOCAL_API_KEY&quot;],
+    max_retries=0,
+    timeout=30,
+)
+stream = client.chat.completions.create(
+    model=&quot;muse_video_2_0&quot;,
+    messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;一艘木船穿过晨雾，镜头缓慢推近。&quot;}],
+    stream=True,
+    extra_body={&quot;seconds&quot;: &quot;4&quot;, &quot;size&quot;: &quot;1280x720&quot;},
+)
+for chunk in stream:
+    video_id = chunk.video_id
+    print(chunk.choices[0].delta.content or &quot;&quot;, end=&quot;&quot;)
+print(&quot;\n&quot;, video_id)
+</code></pre></div>
+<h2 id="part-05">05　选择账号与查看额度</h2>
+<p><code>execution</code> 决定提交方式。默认导入账号模式自动入队；官网生成和积分付费仍需人工确认。</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>execution</th>
+<th>account_id</th>
+<th>工作台下一步</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>import</code>（默认）</td>
+<td>省略</td>
+<td>自动入队并分配有该模型免费额度的文件账号；账号忙则等待，额度不可用则返回失败原因</td>
+</tr>
+<tr>
+<td><code>firefox</code></td>
+<td>Firefox 记录的 <code>id</code></td>
+<td>在对应 Firefox 窗口打开，核对素材与费用后手动生成</td>
+</tr>
+<tr>
+<td><code>web</code></td>
+<td>官方授权记录的 <code>id</code></td>
+<td>点「去官网确认」，在官网手动生成</td>
+</tr>
+<tr>
+<td><code>credits</code></td>
+<td>官方授权记录的 <code>id</code></td>
+<td>点「查价提交」，核对价格并确认。目前只支持 Kling、Muse 和 HappyWan</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="绑定账号">绑定账号</h3>
+<p><code>GET /higgsfield/accounts</code> 返回 <code>data[]</code>，包含 <code>id</code>、<code>source</code>、<code>status</code>、<code>email_hint</code>。<code>email_hint</code> 只显示邮箱开头两个字符，重名时不要凭提示猜选。<code>source=official</code> 用于 <code>web</code> 和 <code>credits</code>，<code>source=firefox</code> 用于 <code>firefox</code>。账号 ID 只在当前工作台有效。</p>
+<div class="sample"><div class="bar"><span>POWERSHELL</span><button type="button">复制代码</button></div><pre tabindex="0"><code>$accounts = (Invoke-RestMethod &quot;$base/higgsfield/accounts&quot; -Headers $headers).data
+$accounts | Format-Table id, source, status, email_hint
+</code></pre></div>
+<p>下面的请求绑定你刚选定的 Firefox 账号，再写入一条本地草稿。用官方授权账号时同步调整 <code>execution</code> 和 <code>account_id</code>。</p>
+<div class="sample"><div class="bar"><span>POWERSHELL</span><button type="button">复制代码</button></div><pre tabindex="0"><code>$accountId = Read-Host '粘贴刚才列表中所选 Firefox 的 id'
+$body = @{
+    model = 'seedance_2_6'
+    prompt = '雨后街道，水洼倒映霓虹灯。'
+    execution = 'firefox'
+    account_id = $accountId
+    seconds = '4'
+    size = '720x1280'
+} | ConvertTo-Json -Compress
+$job = Invoke-RestMethod &quot;$base/videos&quot; -Method Post -Headers $headers -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body))
+$id = $job.id
+</code></pre></div>
+<p>需要引用已在工作台上传的图片时，可用下面的只读命令列出图片 ID。创建请求再追加 <code>"image_ids":["实际的图片ID"]</code>。不要把整个 <code>/api/state</code> 响应作为消息发送给外部服务。</p>
+<div class="sample"><div class="bar"><span>POWERSHELL</span><button type="button">复制代码</button></div><pre tabindex="0"><code>(Invoke-RestMethod 'http://127.0.0.1:18666/api/state').assets.image | Select-Object id, name
+</code></pre></div>
+<h3 id="读取视频免费次数">读取视频免费次数</h3>
+<div class="sample"><div class="bar"><span>POWERSHELL</span><button type="button">复制代码</button></div><pre tabindex="0"><code>$quota = Invoke-RestMethod &quot;$base/higgsfield/quotas&quot; -Headers $headers
+$quota | Select-Object total, count, covered, saved
+$quota.models | Format-Table key, remaining, reported
+</code></pre></div>
+<p>汇总复用首页的计算逻辑。<code>count</code> 是去重账号数，<code>covered</code> 是至少有一个模型返回次数的账号数，<code>saved</code> 是使用导入预置或刷新异常时保存记录的账号数。<code>total</code> 合计视频任务模型的已知剩余次数，Seedance 标准版与 Flash 的共享次数只计一次。各模型的 <code>reported</code> 表示有几位账号提供了该数据。</p>
+<p class="note"><strong>注意</strong>　同邮箱以最近一次完整额度记录为准。<code>remaining: 0</code> 表示已用完，<code>remaining: null</code> 表示没有记录。若没有任何可计算的次数，<code>total</code> 也为 <code>null</code>。查询只读取本地记录，不触发官网额度刷新。请在<a href="http://127.0.0.1:18666/#/accounts">账号与额度</a>更新过期记录。</p>
+<h2 id="part-06">06　任务查询与下载</h2>
+<h3 id="直接创建视频任务">直接创建视频任务</h3>
+<p>如果应用已有视频任务页面，可直接用 <code>POST /videos</code>，无需先调聊天接口。下面的示例复用第 04 节的 <code>client</code>。两个创建入口各执行一次会生成两条免费任务。</p>
+<div class="sample"><div class="bar"><span>PYTHON</span><button type="button">复制代码</button></div><pre tabindex="0"><code>job = client.videos.create(
+    model=&quot;muse_video_2_0&quot;,
+    prompt=&quot;清晨的湖面，镜头沿水面缓慢向前移动。&quot;,
+    seconds=&quot;4&quot;,
+    size=&quot;1280x720&quot;,
+)
+video_id = job.id
+print(video_id, job.status, job.requires_action)
+</code></pre></div>
+<h3 id="读取状态">读取状态</h3>
+<p><code>GET /videos/{video_id}</code> 使用聊天回执的 <code>video_id</code> 或视频对象的 <code>id</code>。本地任务 UUID 前加 <code>video_</code> 即可，不能传聊天 ID 或第三方任务 ID。以下是新建任务的示例响应。</p>
+<div class="sample"><div class="bar"><span>JSON</span><button type="button">复制代码</button></div><pre tabindex="0"><code>{
+  &quot;id&quot;: &quot;video_f5a8bb34-674d-4e6e-b7dc-28bc93209493&quot;,
+  &quot;object&quot;: &quot;video&quot;,
+  &quot;created_at&quot;: 1798000000,
+  &quot;model&quot;: &quot;muse_video_2_0&quot;,
+  &quot;seconds&quot;: &quot;4&quot;,
+  &quot;size&quot;: &quot;1280x720&quot;,
+  &quot;status&quot;: &quot;queued&quot;,
+  &quot;progress&quot;: 0,
+  &quot;completed_at&quot;: null,
+  &quot;expires_at&quot;: null,
+  &quot;remixed_from_video_id&quot;: null,
+  &quot;error&quot;: null,
+  &quot;requires_action&quot;: null,
+  &quot;content_available&quot;: false
+}
+</code></pre></div>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>返回状态</th>
+<th>客户端应做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>queued</code> 且 <code>requires_action=confirm_in_workbench</code></td>
+<td>仅旧草稿可能出现；在工作台确认提交</td>
+</tr>
+<tr>
+<td><code>queued</code> 且 <code>requires_action=confirm_on_website</code></td>
+<td>在官网确认生成，完成后回工作台标记完成</td>
+</tr>
+<tr>
+<td><code>queued</code> 且 <code>requires_action=check_history</code></td>
+<td>先核对生成历史，避免重复提交</td>
+</tr>
+<tr>
+<td><code>queued</code> 且无操作要求，或 <code>in_progress</code></td>
+<td>已自动入队或正在处理，每隔 5–10 秒查询一次，设置总超时。状态查询不会重复提交</td>
+</tr>
+<tr>
+<td><code>completed</code></td>
+<td>检查 <code>content_available</code>。官网手动完成时可能需要在官网取回文件</td>
+</tr>
+<tr>
+<td><code>failed</code></td>
+<td>停止轮询，读取 <code>error.message</code> 和可选的 <code>error.provider_code</code>。不要把生成失败当成未提交。</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>progress</code> 仅在完成时为 100，其余为 0，不提供精确进度。<code>completed_at</code> 和 <code>expires_at</code> 没有可靠来源，返回 <code>null</code>。遇到人工确认状态时不要使用无限等待的 <code>create_and_poll</code>。</p>
+<h3 id="下载-MP4">下载 MP4</h3>
+<p><code>GET /videos/{video_id}/content</code> 成功返回 <code>video/mp4</code>，只支持 <code>variant=video</code>。<code>content_available=true</code> 表示工作台持有结果地址，文件可能仍需下载。用以下命令先查一次状态，再按需下载。<code>client.py</code> 遇到同名文件会停止，避免覆盖。</p>
+<div class="sample"><div class="bar"><span>POWERSHELL</span><button type="button">复制代码</button></div><pre tabindex="0"><code>.\.venv\Scripts\python.exe .\client.py --get $id
+.\.venv\Scripts\python.exe .\client.py --download $id
+</code></pre></div>
+<h2 id="part-07">07　错误与排查</h2>
+<p>HTTP 请求失败使用统一的 <code>error</code> 对象。任务本身失败时，状态查询仍会返回 HTTP 200 和 <code>status=failed</code>。</p>
+<p><code>GET /v1/videos/{video_id}</code> 仍返回 <code>error.code=task_failed</code>，<code>error.message</code> 为脱敏原因。可选字段 <code>stage</code> 区分上传（upload）、提交（submission）及生成（generation）。<code>provider_status</code> 和 <code>provider_code</code> 是平台状态及错误码。<code>specific=false</code> 表示只有通用提示，不代表已确定故障原因。</p>
+<p><code>GET /api/v1/videos/{task_id}</code> 保留字符串 <code>error</code>，另用 <code>error_detail</code> 返回上述对象。接口只读取本机记录。旧任务可以在工作台点「查看原因 → 重新查询原因」，不会重新生成。</p>
+<div class="sample"><div class="bar"><span>JSON</span><button type="button">复制代码</button></div><pre tabindex="0"><code>{
+  &quot;error&quot;: {
+    &quot;message&quot;: &quot;时长超出该模型范围，单位为整秒。&quot;,
+    &quot;type&quot;: &quot;invalid_request_error&quot;,
+    &quot;param&quot;: &quot;seconds&quot;,
+    &quot;code&quot;: &quot;invalid_parameter&quot;
+  }
+}
+</code></pre></div>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>HTTP</th>
+<th>code</th>
+<th>处理方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>400</td>
+<td><code>invalid_parameter</code></td>
+<td>检查 <code>param</code> 指向的模型规格、消息、素材或账号选择</td>
+</tr>
+<tr>
+<td>401</td>
+<td><code>invalid_api_key</code></td>
+<td>使用网页最近一次生成的本机密钥。客户端的 API Key 栏只填密钥值</td>
+</tr>
+<tr>
+<td>403</td>
+<td><code>forbidden</code></td>
+<td>检查 Host 和 Origin，使用本机客户端</td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>model_not_found</code> / <code>video_not_found</code> / <code>not_found</code></td>
+<td>核对模型、任务 ID、方法和路径，特别是端口与重复的 <code>/v1</code></td>
+</tr>
+<tr>
+<td>409</td>
+<td><code>content_unavailable</code></td>
+<td>尚无可下载地址。官网手动任务请前往官网</td>
+</tr>
+<tr>
+<td>413 / 415</td>
+<td><code>body_too_large</code> / <code>unsupported_media_type</code></td>
+<td>核对请求大小、表单字段及文件类型</td>
+</tr>
+<tr>
+<td>502</td>
+<td><code>upstream_error</code></td>
+<td>检查 18666 是否运行、工作台队列是否已有对应草稿、结果地址是否可用</td>
+</tr>
+</tbody>
+</table></div>
+<p class="note"><strong>避免重复</strong>　FRAME 的 <code>POST /api/v1/videos</code> 可携带 <code>Idempotency-Key</code>。原任务仍在时，重发相同键和相同任务参数会返回原任务，参数冲突返回 409。上传本身和 <code>/v1</code> 下的创建请求不去重。遇到超时、断开或 502，请先核对工作台。SSE 连接关闭不会删除已经创建的任务。</p>
+<h2 id="part-08">08　文件与验证</h2>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>文件</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="gateway.mjs">gateway.mjs</a></td>
+<td>工作台自动启动本机兼容服务，默认只监听 <code>127.0.0.1:18667</code>。独立调试模式仍支持 <code>HF_LOCAL_API_KEY</code>，两种方式不可同时占用该端口</td>
+</tr>
+<tr>
+<td><a href="openapi.json">openapi.json</a></td>
+<td>OpenAPI 3.1 接口定义，可导入支持该格式的调试工具</td>
+</tr>
+<tr>
+<td><a href="frame.mjs">frame.mjs</a> · <a href="verification/frame-test.log">插件验证记录</a></td>
+<td>字字动画参考素材、草稿、状态与下载接口。与 gateway.mjs 一起使用</td>
+</tr>
+<tr>
+<td><a href="request.json">request.json</a> / <a href="client.py">client.py</a></td>
+<td>HTTP 请求体和 Python 客户端</td>
+</tr>
+<tr>
+<td><a href="verify.py">verify.py</a> / <a href="verification/sdk-test.log">SDK 验证记录</a></td>
+<td>复制代码到临时目录，使用测试账号信息和模拟文件验证，无需登录</td>
+</tr>
+<tr>
+<td><a href="verification/README.md">验证与恢复说明</a></td>
+<td>源文件校验、隔离测试及恢复方法</td>
+</tr>
+</tbody>
+</table></div>
+<p>验证命令为 <code>.\.venv\Scripts\python.exe .\verify.py</code>。验证覆盖模型、聊天、SSE、视频创建与查询、文件传输和错误处理。未测试真实生成、付费扣款或实际视频质量。只在可信本机使用，原生 18666 和兼容示例均不要对外开放。</p>
+<h3 id="协议参考">协议参考</h3>
+<p>模型列表与聊天回执的字段参考 <a href="https://developers.openai.com/api/reference/resources/models/methods/list">OpenAI Models</a> 和 <a href="https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create">Chat Completions</a>。视频对象参考已停用的 <a href="https://developers.openai.com/api/reference/resources/videos/methods/create">Videos 创建接口</a>、<a href="https://developers.openai.com/api/reference/resources/videos/methods/retrieve">任务查询</a> 和 <a href="https://developers.openai.com/api/reference/resources/videos/methods/download_content">内容下载</a>。账号、免费次数、<code>video_id</code>、<code>requires_action</code> 和 <code>content_available</code> 属于本地扩展。</p></article></main><script>
+document.querySelectorAll('.bar button').forEach(b=>b.onclick=async()=>{const el=b.closest('.sample').querySelector('code');try{await navigator.clipboard.writeText(el.textContent);b.textContent='已复制'}catch{const sel=getSelection(),r=document.createRange();r.selectNodeContents(el);sel.removeAllRanges();sel.addRange(r);b.textContent='已选中，请按 Ctrl+C'}setTimeout(()=>b.textContent='复制代码',2000)});
+const anchors=[...document.querySelectorAll('nav a')];function sync(){let current=anchors[0];for(const a of anchors){if(document.getElementById(a.hash.slice(1)).getBoundingClientRect().top<100)current=a}for(const a of anchors)a.classList.toggle('on',a===current)}sync();addEventListener('scroll',sync,{passive:true});
+</script></body></html>

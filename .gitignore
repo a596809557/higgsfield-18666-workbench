@@ -1,0 +1,34 @@
+# Local runtime state and customer credentials must never be versioned.
+/web_higgsfield/data/
+/web_higgsfield/uploads/
+/web_higgsfield/backups/
+/web_higgsfield/verification/
+/OpenAI-API/data/
+/导出/
+/下载视频/
+/backups/
+/higgsfield-debug-profile-*/
+**/higgsfield-debug-profile-*/
+**/user-data/
+**/User Data/
+**/storage-state*.json
+**/cookies*.json
+
+# Git version is source-first. Use an installed Node.js runtime.
+/node/
+
+# Temporary output and local secrets.
+*.log
+*.db
+*.sqlite
+*.sqlite3
+*.zip
+.env
+.env.*
+*.pem
+*.p12
+*.pfx
+*.key
+node_modules/
+.DS_Store
+Thumbs.db

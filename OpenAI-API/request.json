@@ -1,0 +1,9 @@
+{
+  "model": "muse_video_2_0",
+  "messages": [
+    { "role": "user", "content": "清晨的湖面，镜头沿着水面缓慢向前移动，远山被薄雾笼罩。" }
+  ],
+  "seconds": "4",
+  "size": "1280x720",
+  "stream": false
+}
