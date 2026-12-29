@@ -46,10 +46,10 @@ async function sha256(file) {
   return hash.digest("hex");
 }
 
-async function request(url, headers = {}) {
+async function request(url, headers = {}, timeoutMs = 45_000) {
   const response = await fetch(url, {
     headers: { "User-Agent": "Higgsfield-18666-Updater", ...headers },
-    signal: AbortSignal.timeout(45_000),
+    signal: AbortSignal.timeout(timeoutMs),
     redirect: "follow",
   });
   if (!response.ok) throw new Error(`GitHub 返回 HTTP ${response.status}`);
@@ -66,7 +66,7 @@ async function latestCommit() {
 }
 
 async function downloadArchive(sha, destination) {
-  const response = await request(`https://codeload.github.com/${SOURCE_REPOSITORY}/zip/${sha}`);
+  const response = await request(`https://codeload.github.com/${SOURCE_REPOSITORY}/zip/${sha}`, {}, 240_000);
   const size = Number(response.headers.get("content-length") || 0);
   if (size > 100_000_000) throw new Error("更新包超过 100 MB");
   const chunks = [];
