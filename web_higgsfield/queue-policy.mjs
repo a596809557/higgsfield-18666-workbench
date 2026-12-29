@@ -49,7 +49,7 @@ export function selectAccount(accounts,task,{active,checking,canUseFree,now=Date
   const used=task.retryAt && task.retryAccounts;
   const switching=used && task.retryGroup>used.length;
   for (const account of accounts) {
-    if(account.status==="invalid") continue;
+    if(account.status==="invalid" || account.lastError) continue;
     if(used?.length) {
       const key=accountKey(account);
       if(switching ? used.includes(key) : used.at(-1)!==key) continue;

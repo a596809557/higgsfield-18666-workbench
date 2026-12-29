@@ -32,7 +32,7 @@ Git 推送不会静默更新客户电脑。客户可使用网页按钮，或自�
 
 ## 验证与文档
 
-账号与额度页的“刷新额度”会统计存活、确认封禁和待核对账号。只有平台明确返回 `HTTP 423 account_blocked` 或封禁提示的文件导入账号才会被“清除封禁账号”删除；Cookie 过期、401、Firefox 网页快照及暂时查询失败不会作为封禁删除。清除前会将完整账号列表备份在客户本机的 `web_higgsfield\data\ban-removal-backups`，该目录不会进入 Git。
+账号与额度页的“刷新额度”会统计存活、异常和待核对账号。文件导入账号的登录失效或账号信息查询失败均计入“异常”，可用“清除异常账号”一键清除。短暂的网络故障也可能导致查询失败，因此清除前会提示确认，并将完整账号列表备份在客户本机的 `web_higgsfield\data\unavailable-removal-backups`；该目录不会进入 Git。仅模型次数刷新失败但账号信息正常的账号不会被清除。Firefox 网页快照无法通过此处验证，计入待核对。
 
 ```powershell
 node --test .\web_higgsfield\test\*.test.mjs

@@ -5,17 +5,15 @@ export function banMarker(error) {
   return "";
 }
 
-export function isConfirmedBanned(account) {
+export function isUnavailableAccount(account) {
   return account?.source === "import" &&
-    account.status === "invalid" &&
-    (account.banReason === "account_blocked" || account.banReason === "banned" ||
-      Boolean(banMarker(account.lastError)));
+    (account.status === "invalid" || Boolean(account.lastError));
 }
 
 export function accountHealthSummary(accounts) {
-  const result = { alive: 0, banned: 0, unverified: 0, total: accounts.length };
+  const result = { alive: 0, unavailable: 0, unverified: 0, total: accounts.length };
   for (const account of accounts) {
-    if (isConfirmedBanned(account)) result.banned++;
+    if (isUnavailableAccount(account)) result.unavailable++;
     else if (account.status === "ok" && !account.lastError) result.alive++;
     else result.unverified++;
   }

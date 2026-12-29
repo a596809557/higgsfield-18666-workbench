@@ -3,7 +3,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { generationFailure } from "./job-failure.mjs";
 import { exportAccountBackup, rememberImport } from "./account-backup.mjs";
-import { accountHealthSummary, banMarker, isConfirmedBanned } from "./public/account-health.js";
+import { accountHealthSummary, banMarker, isUnavailableAccount } from "./public/account-health.js";
 import { applyQuotaResponse, quotaMap } from "./account-quota.mjs";
 import { createBatch, holdFree } from "./parallel-submit.mjs";
 import { defaults, parsePolicy, fitsFree, freeQuota, sameAccount, selectAccount, clearRetry, beginAttempt,
@@ -2454,9 +2454,9 @@ async function handleApi(req, res, url) {
     log("账号额度查询完成");
     return json(res, { ok: true, accounts: accountList(), health: accountHealthSummary(accountList()) });
   }
-  if (url.pathname === "/api/accounts/remove-banned") {
+  if (url.pathname === "/api/accounts/remove-unavailable") {
     if (req.method !== "POST" || req.headers.origin !== `http://${req.headers.host}` ||
-        req.headers["x-workbench-action"] !== "remove-banned-accounts" ||
+        req.headers["x-workbench-action"] !== "remove-unavailable-accounts" ||
         !/^application\/json(?:;|$)/i.test(req.headers["content-type"] || "")) {
       return json(res, { error: "请从本机账号页面操作。" }, 403);
     }
@@ -2464,24 +2464,24 @@ async function handleApi(req, res, url) {
         parallelBatch.summary().checking || accountChecks.size) {
       return json(res, { error: "任务或账号刷新正在运行，请等待完成后再清除。" }, 409);
     }
-    const banned = state.accounts.filter((account) => isConfirmedBanned({ ...account, source: "import" }));
-    if (!banned.length) return json(res, { ok: true, removed: 0, accounts: accountList(),
+    const unavailable = state.accounts.filter((account) => isUnavailableAccount({ ...account, source: "import" }));
+    if (!unavailable.length) return json(res, { ok: true, removed: 0, accounts: accountList(),
       health: accountHealthSummary(accountList()) });
     await accountWrites;
-    const backupDir = path.join(DATA_DIR, "ban-removal-backups");
+    const backupDir = path.join(DATA_DIR, "unavailable-removal-backups");
     await mkdir(backupDir, { recursive: true });
     const backupPath = path.join(backupDir, `accounts-${new Date().toISOString().replace(/[:.]/g, "-")}-${randomUUID()}.json`);
     await copyFile(ACCOUNTS_FILE, backupPath);
     const previous = state.accounts;
-    state.accounts = previous.filter((account) => !banned.includes(account));
+    state.accounts = previous.filter((account) => !unavailable.includes(account));
     await saveAccounts();
     const saved = JSON.parse(await readFile(ACCOUNTS_FILE, "utf8"));
     if (!Array.isArray(saved.accounts) || saved.accounts.length !== state.accounts.length) {
       state.accounts = previous;
       throw new Error("删除结果未能写入账号文件，原文件已备份，请检查磁盘。");
     }
-    log(`已清除 ${banned.length} 个确认封禁的账号，本地原始账号列表已备份`);
-    return json(res, { ok: true, removed: banned.length, accounts: accountList(),
+    log(`已清除 ${unavailable.length} 个异常账号，本地原始账号列表已备份`);
+    return json(res, { ok: true, removed: unavailable.length, accounts: accountList(),
       health: accountHealthSummary(accountList()) });
   }
   if (req.method === "POST" && url.pathname === "/api/accounts/clear") {
