@@ -89,6 +89,7 @@
             <svg class="account-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.5a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5V20M16 5a3.5 3.5 0 0 1 0 6.5M18 14a5 5 0 0 1 3.5 4.5V20"/></svg>
             账号与额度 <span id="accountCount"></span>
           </h2>
+          <span id="accountHealth" role="status" title="按最近一次账号查询结果统计；登录过期或未查询的账号不算封禁">存活 — · 封禁 — · 待核对 —</span>
           <div class="account-tools">
             <input id="cookieFileInput" class="hidden-file" type="file" multiple accept=".json,.txt" />
             <button id="browserLogin" class="primary" aria-haspopup="dialog">
@@ -103,6 +104,7 @@
             <button id="checkAccounts" disabled>
               <svg class="account-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6"/></svg><span>刷新额度</span>
             </button>
+            <button id="removeBanned" class="quiet-danger" hidden disabled>清除封禁账号</button>
             <button id="clearAccounts" class="quiet-danger" hidden disabled>清空账号</button>
           </div>
           <button id="toggleAccounts" class="icon-button" aria-expanded="true" aria-controls="accountList" aria-label="收起账号" title="收起账号">

@@ -3,6 +3,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { generationFailure } from "./job-failure.mjs";
 import { exportAccountBackup, rememberImport } from "./account-backup.mjs";
+import { accountHealthSummary, banMarker, isConfirmedBanned } from "./public/account-health.js";
 import { applyQuotaResponse, quotaMap } from "./account-quota.mjs";
 import { createBatch, holdFree } from "./parallel-submit.mjs";
 import { defaults, parsePolicy, fitsFree, freeQuota, sameAccount, selectAccount, clearRetry, beginAttempt,
@@ -363,6 +364,7 @@ function publicAccount(account) {
     backupExact: account.importSource?.format === "json",
     importFormat: account.importSource?.format || path.extname(account.name || "").slice(1).toLowerCase() || "",
     status: account.status || "unchecked",
+    banReason: account.banReason || "",
     plan: account.plan || "",
     credits: account.credits ?? null,
     dailyCredits: account.dailyCredits ?? null,
@@ -521,9 +523,11 @@ async function accountToken(account, force = false) {
     data = JSON.parse(text);
   } catch {}
   if (!res.ok || !data?.jwt) {
-    if (res.status === 401 || res.status === 403 || /banned|invalid/i.test(text)) {
+    const banned = banMarker(`HTTP ${res.status} ${text}`);
+    if (res.status === 401 || res.status === 403 || banned || /\binvalid\b/i.test(text)) {
       account.status = "invalid";
-      account.lastError = "Cookie 登录失效或账号已被封禁";
+      account.banReason = banned;
+      account.lastError = banned ? "Higgsfield 明确返回账号被封禁" : "Cookie 登录失效";
       await saveAccounts();
     }
     throw new Error(`刷新 Token 失败 HTTP ${res.status}: ${text.slice(0, 200)}`);
@@ -1231,14 +1235,20 @@ async function queryAccountInfo(account) {
     } catch {
       account.quotaError = "模型额度刷新失败";
     }
-    if (account.status !== "invalid") {
-      account.status = "ok";
-      account.lastError = "";
-    }
+    account.status = "ok";
+    account.banReason = "";
+    account.lastError = "";
     account.lastChecked = Date.now();
   } catch (error) {
     const msg = friendlyError(error);
-    if (/Cookie 登录失效|封禁|banned|HTTP 401/i.test(String(error?.message || error))) account.status = "invalid";
+    const marker = banMarker(error);
+    if (marker) {
+      account.status = "invalid";
+      account.banReason = marker;
+    } else if (/Cookie 登录失效|HTTP 401|HTTP 403/i.test(String(error?.message || error))) {
+      account.status = "invalid";
+      account.banReason = "";
+    }
     account.lastError = msg;
   }
   await saveAccounts();
@@ -1854,6 +1864,7 @@ async function runTask(task, account) {
         if (rejection) {
           if(rejection.blocked) {
             account.status="invalid";
+            account.banReason="account_blocked";
             account.lastError=friendlyError(error);
           }
           const pending=scheduleTransient(task,account,state.retryPolicy,rejection.reason,
@@ -1884,6 +1895,7 @@ async function runTask(task, account) {
       if(!task.taskId && !task.output && (reason || (uploading && isHiggsfieldBusyError(error)))) {
         if(rejection?.blocked) {
           account.status="invalid";
+          account.banReason="account_blocked";
           account.lastError=friendlyError(error);
         }
         needsRefresh=false;
@@ -2301,6 +2313,7 @@ async function handleApi(req, res, url) {
       retryPolicy: state.retryPolicy,
       logs: state.logs,
       accounts: accountList(),
+      accountHealth: accountHealthSummary(accountList()),
       officialLogin: official.state(),
       browserImport: browserImport.state(),
       firefoxManifest: path.resolve(ROOT, "..", "Firefox-DE", "18666", "manifest.json"),
@@ -2431,7 +2444,6 @@ async function handleApi(req, res, url) {
       if (id === undefined && account.status !== "invalid") await official.refresh(account.id);
     }
     for (const account of accounts) {
-      if (account.status === "invalid") continue;
       await refreshAccountInfo(account).catch(() => {});
       if (account.blockedModels && !account.lastError && !account.quotaError && account.status==="ok") {
         for (const model of Object.keys(account.blockedModels))
@@ -2440,7 +2452,37 @@ async function handleApi(req, res, url) {
       }
     }
     log("账号额度查询完成");
-    return json(res, { ok: true, accounts: accountList() });
+    return json(res, { ok: true, accounts: accountList(), health: accountHealthSummary(accountList()) });
+  }
+  if (url.pathname === "/api/accounts/remove-banned") {
+    if (req.method !== "POST" || req.headers.origin !== `http://${req.headers.host}` ||
+        req.headers["x-workbench-action"] !== "remove-banned-accounts" ||
+        !/^application\/json(?:;|$)/i.test(req.headers["content-type"] || "")) {
+      return json(res, { error: "请从本机账号页面操作。" }, 403);
+    }
+    if (state.runningTasks.size || state.submitQueue.length || state.dispatchingTasks ||
+        parallelBatch.summary().checking || accountChecks.size) {
+      return json(res, { error: "任务或账号刷新正在运行，请等待完成后再清除。" }, 409);
+    }
+    const banned = state.accounts.filter((account) => isConfirmedBanned({ ...account, source: "import" }));
+    if (!banned.length) return json(res, { ok: true, removed: 0, accounts: accountList(),
+      health: accountHealthSummary(accountList()) });
+    await accountWrites;
+    const backupDir = path.join(DATA_DIR, "ban-removal-backups");
+    await mkdir(backupDir, { recursive: true });
+    const backupPath = path.join(backupDir, `accounts-${new Date().toISOString().replace(/[:.]/g, "-")}-${randomUUID()}.json`);
+    await copyFile(ACCOUNTS_FILE, backupPath);
+    const previous = state.accounts;
+    state.accounts = previous.filter((account) => !banned.includes(account));
+    await saveAccounts();
+    const saved = JSON.parse(await readFile(ACCOUNTS_FILE, "utf8"));
+    if (!Array.isArray(saved.accounts) || saved.accounts.length !== state.accounts.length) {
+      state.accounts = previous;
+      throw new Error("删除结果未能写入账号文件，原文件已备份，请检查磁盘。");
+    }
+    log(`已清除 ${banned.length} 个确认封禁的账号，本地原始账号列表已备份`);
+    return json(res, { ok: true, removed: banned.length, accounts: accountList(),
+      health: accountHealthSummary(accountList()) });
   }
   if (req.method === "POST" && url.pathname === "/api/accounts/clear") {
     await firefox.clear();

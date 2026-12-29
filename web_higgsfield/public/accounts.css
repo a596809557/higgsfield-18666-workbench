@@ -32,6 +32,8 @@
 .account-icon { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; }
 h2 .account-icon { width: 22px; height: 22px; color: var(--accent); }
 #accountCount { font-size: 12px; font-weight: 500; color: #d4c8ff; padding: 2px 8px; background: #39314e; border-radius: 5px; }
+#accountHealth { font-size:12px; color:#d4d6e3; white-space:nowrap; }
+#removeBanned { color:#ffb9b9; }
 .accounts-panel button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 7px 11px; font-size: 13px; line-height: 20px; }
 .accounts-panel button:not(.primary) { border: 1px solid #434650; background: #30323a; padding-block: 6px; }
 .accounts-panel .account-actions button, .accounts-panel button.quiet-danger, .accounts-panel button.icon-button {

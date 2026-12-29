@@ -1,4 +1,5 @@
 import { downloadAccountBackups } from "./account-export.js";
+import { accountHealthSummary, isConfirmedBanned } from "./account-health.js";
 
 const $ = (id) => document.getElementById(id);
 const pageSizes = [5, 10, 20, 50];
@@ -77,6 +78,7 @@ function quotaSource(account) {
 
 function accountStatus(account) {
   if (account.source === "firefox") return ["已同步", "ok"];
+  if (isConfirmedBanned(account)) return ["确认封禁", "invalid"];
   if (account.status === "invalid") return ["失效", "invalid"];
   if (account.checking) return ["查询中", "checking"];
   if (account.busyUntil) return ["冷却至 "+new Date(account.busyUntil).toLocaleTimeString("zh-CN",{hour12:false}),"checking"];
@@ -117,6 +119,7 @@ export function accountMarkup(account, models, escape, expanded) {
   const extra = Object.keys(account.freeGensMap || {}).filter((key) => !Object.hasOwn(models, key)).sort();
   const modelCell = (key, label) => `<div title="${escape(key)}"><dt>${escape(label)}</dt>${quotaValue(account, key)}</div>`;
   const error = official ? (account.status === "invalid" ? "授权已失效，请点击「授权积分账号」重新授权。" : account.lastError) :
+    isConfirmedBanned(account) ? "平台已明确返回账号封禁，已暂停调度；可在账号页清除。" :
     account.status === "invalid" ? "登录已失效，请重新导入账号" :
     account.lastError ? "账号信息刷新失败，请稍后重试" : account.quotaError;
   const source = account.name ? `<span class="account-file">文件　${escape(account.name)}</span>` : "";
@@ -172,6 +175,8 @@ export function createAccountPanel({ api, jsonBody, refresh, models, escape, syn
   const list = $("accountList");
   const checkAll = $("checkAccounts");
   const clear = $("clearAccounts");
+  const removeBanned = $("removeBanned");
+  const health = $("accountHealth");
   const exportButton = $("exportAccounts");
   const exportDialog = $("accountExportDialog");
   const exportForm = $("accountExportForm");
@@ -283,8 +288,14 @@ export function createAccountPanel({ api, jsonBody, refresh, models, escape, syn
     }
     showPager(result);
     $("accountCount").textContent = `${accounts.length} 个账号`;
+    const summary = accountHealthSummary(accounts);
+    health.textContent = `存活 ${summary.alive} · 封禁 ${summary.banned} · 待核对 ${summary.unverified}`;
+    health.title = "按最近一次查询结果统计；Firefox 网页快照与登录过期账号归为待核对";
+    removeBanned.hidden = summary.banned === 0;
+    removeBanned.disabled = checkingAll || pending.size > 0;
+    removeBanned.textContent = `清除封禁账号（${summary.banned}）`;
     exportButton.disabled = !(query() ? result.rows : accounts).some(a=>a.source!=="official"&&a.source!=="firefox"&&a.backupAvailable!==false);
-    checkAll.disabled = checkingAll || pending.size > 0 || !accounts.some((a) => a.source !== "firefox" && !a.checking && a.status !== "invalid");
+    checkAll.disabled = checkingAll || pending.size > 0 || !accounts.some((a) => a.source !== "firefox" && !a.checking);
     checkAll.title = "刷新授权和文件账号。Firefox 请在对应窗口单独同步次数。";
     checkAll.querySelector("span").textContent = checkingAll ? "刷新中…" : accounts.length > 1 ? "刷新全部额度" : "刷新额度";
     clear.hidden = accounts.length < 2 || !!query();
@@ -421,6 +432,22 @@ export function createAccountPanel({ api, jsonBody, refresh, models, escape, syn
     } catch (error) { announce(error.message, true); }
   };
   checkAll.onclick = () => check();
+  removeBanned.onclick = async () => {
+    const count = accountHealthSummary(accounts).banned;
+    if (!count) return;
+    if (!confirm(`确定从本地账号池清除 ${count} 个经平台明确判定封禁的账号？登录过期或暂时查询失败的账号不会删除。清除前会在本机 data/ban-removal-backups 保存完整账号列表。`)) return;
+    removeBanned.disabled = true;
+    try {
+      const result = await api("/api/accounts/remove-banned", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Workbench-Action": "remove-banned-accounts" },
+        body: "{}",
+      });
+      await refresh();
+      announce(`已清除 ${result.removed} 个确认封禁的账号；原始账号列表已备份在本机。`);
+    } catch (error) { announce(error.message, true); }
+    finally { removeBanned.disabled = false; }
+  };
   clear.onclick = async () => {
     if (!confirm(`确认清空全部 ${accounts.length} 个本地账号，并解除本程序中的官方授权？`)) return;
     try {
