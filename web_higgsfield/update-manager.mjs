@@ -195,6 +195,8 @@ export function createUpdater({ installRoot, dataDir, nodePath = process.execPat
     let work;
     try {
       const sha = await latestCommit();
+      const installed = await readFile(stateFile, "utf8").then(JSON.parse).catch(() => null);
+      if (installed?.sha === sha) return { ok: true, sha, changedFiles: 0, restart: false };
       work = await mkdtemp(path.join(tmpdir(), "hf-up-"));
       const zip = path.join(work, "source.zip");
       const extracted = path.join(work, "extracted");
