@@ -207,8 +207,6 @@ $("seconds").oninput = () => {
   showParams();
   saveEditorSettings();
 };
-$("ratio").addEventListener("change", showParams);
-
 function syncModelOptions(preferredResolution, preferredDuration) {
   const modelKey = $("model")?.value || MODEL_ORDER[0];
   const limits = MODEL_LIMITS[modelKey] || MODEL_LIMITS[MODEL_ORDER[0]];
@@ -1344,8 +1342,10 @@ if ($("klingMode")) {
 if ($("genjutsuMode")) $("genjutsuMode").onchange=()=>{
   syncModelOptions();saveEditorSettings();
 };
-["ratio", "resolution", "duration","animeStyle","animePalette","animeTempo",
-  "animeDirection","animeLanguage","animeFps"].forEach((id) => {
+["ratio", "resolution", "duration"].forEach((id) => {
+  if ($(id)) $(id).onchange = () => { showParams(); saveEditorSettings(); };
+});
+["animeStyle","animePalette","animeTempo","animeDirection","animeLanguage","animeFps"].forEach((id) => {
   if ($(id)) $(id).onchange = saveEditorSettings;
 });
 
