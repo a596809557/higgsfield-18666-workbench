@@ -1,7 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { createReadStream } from "node:fs";
-import { copyFile, lstat, mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
+import { copyFile, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 
 export const SOURCE_REPOSITORY = "a596809557/higgsfield-18666-workbench";
@@ -191,15 +192,15 @@ export function createUpdater({ installRoot, dataDir, nodePath = process.execPat
     if (working) throw Object.assign(new Error("已有更新正在进行"), { status: 409 });
     if (busy()) throw Object.assign(new Error("任务正在运行，请等待任务结束后再更新"), { status: 409 });
     working = true;
+    let work;
     try {
       const sha = await latestCommit();
-      const work = path.join(dataDir, "update-staging", `${Date.now()}-${randomUUID()}`);
-      await mkdir(work, { recursive: true });
+      work = await mkdtemp(path.join(tmpdir(), "hf-up-"));
       const zip = path.join(work, "source.zip");
       const extracted = path.join(work, "extracted");
       await downloadArchive(sha, zip);
       await run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
-        `Expand-Archive -LiteralPath ${powershellQuote(zip)} -DestinationPath ${powershellQuote(extracted)} -Force`]);
+        `$ErrorActionPreference='Stop'; Expand-Archive -LiteralPath ${powershellQuote(zip)} -DestinationPath ${powershellQuote(extracted)} -ErrorAction Stop`]);
       const roots = (await readdir(extracted, { withFileTypes: true })).filter((entry) => entry.isDirectory());
       if (roots.length !== 1) throw new Error("更新包目录结构异常");
       const sourceRoot = path.join(extracted, roots[0].name);
@@ -217,7 +218,11 @@ export function createUpdater({ installRoot, dataDir, nodePath = process.execPat
       }
       restarting = result.changedFiles > 0;
       return { ok: true, sha, changedFiles: result.changedFiles, restart: restarting };
-    } finally { if (!restarting) working = false; }
+    } finally {
+      if (work && path.dirname(path.resolve(work)) === path.resolve(tmpdir()) &&
+          path.basename(work).startsWith("hf-up-")) await rm(work, { recursive: true, force: true }).catch(() => {});
+      if (!restarting) working = false;
+    }
   }
   return { status, check, apply, isWorking: () => working };
 }
