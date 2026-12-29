@@ -13,6 +13,7 @@ import { officialAccounts } from "./official-accounts.mjs";
 import { firefoxAccounts, isFirefoxId } from "./firefox-accounts.mjs";
 import { accountWindows } from "./account-window.mjs";
 import { localKeyManager } from "./local-key.mjs";
+import { createUpdater } from "./update-manager.mjs";
 import { config as deliveryConfig, createDelivery, rangedFile } from "./workbench-transfer.mjs";
 import { createWebSync } from "./web-quota.mjs";
 import { createBrowserImport } from "./browser-import.mjs";
@@ -2164,7 +2165,33 @@ function openWithDefaultPlayer(file) {
 }
 
 const handleAccountWindow = accountWindows(accountList, {port: WEB_PORT});
+const updater = createUpdater({
+  installRoot: ROOT, dataDir: DATA_DIR, port: WEB_PORT,
+  busy: () => state.runningTasks.size > 0 || state.submitQueue.length > 0 ||
+    state.dispatchingTasks || Boolean(state.activeTurnstile) ||
+    parallelBatch.summary().checking || PORTS.some((port) => proxyQueues[port].pending > 0),
+});
 async function handleApi(req, res, url) {
+  if (url.pathname === "/api/update/status" && req.method === "GET") return json(res, await updater.status());
+  if (url.pathname === "/api/update/check" && req.method === "GET") {
+    try { return json(res, await updater.check()); }
+    catch (error) { return json(res, { error: `检查 GitHub 更新失败：${error.message}` }, 502); }
+  }
+  if (url.pathname === "/api/update/apply") {
+    if (req.method !== "POST" || req.headers.origin !== `http://${req.headers.host}` ||
+        req.headers["x-workbench-action"] !== "install-update" ||
+        !/^application\/json(?:;|$)/i.test(req.headers["content-type"] || "")) {
+      return json(res, { error: "请从本机工作台发起更新" }, 403);
+    }
+    try {
+      const result = await updater.apply();
+      json(res, result);
+      if (result.restart) setTimeout(() => process.exit(0), 800).unref();
+      return;
+    } catch (error) {
+      return json(res, { error: error.message || "更新失败" }, error.status || 500);
+    }
+  }
   const failurePath=url.pathname.match(/^\/api\/tasks\/([^/]+)\/failure-detail$/);
   if(failurePath) {
     if(req.method!=="POST" || req.headers.origin!=="http://"+req.headers.host ||
@@ -2264,7 +2291,7 @@ async function handleApi(req, res, url) {
       }
       ports[port] = { connected, hasPage, pending: proxyQueues[port].pending };
     }
-    if (state.submitQueue.length && !state.dispatchingTasks) {
+    if (state.submitQueue.length && !state.dispatchingTasks && !updater.isWorking()) {
       dispatchTaskQueue().catch((error) => log(`队列调度失败：${friendlyError(error)}`));
     }
     return json(res, {
@@ -2845,6 +2872,10 @@ const server = createServer(async (req, res) => {
     const url = new URL(req.url, `http://${host}`);
     if (url.pathname.startsWith("/api/") && req.headers.origin && req.headers.origin !== `http://${host}`) {
       return json(res, { error: "不接受跨站请求" }, 403);
+    }
+    if (updater.isWorking() && !["GET", "HEAD"].includes(req.method) &&
+        url.pathname !== "/api/update/apply") {
+      return json(res, { error: "正在更新程序，请稍后重试" }, 503);
     }
     if ((url.pathname.startsWith("/api/official/") || url.pathname.startsWith("/api/firefox/")) && (!req.headers.origin || !req.headers["content-type"]?.startsWith("application/json"))) {
       return json(res, { error: "请从本地账号页面发起登录" }, 403);

@@ -5,6 +5,7 @@ import { createRouting } from "./task-routing.js";
 import { createFirefox } from "./firefox.js";
 import { createVideoSummary, summarizeVideoQuotas } from "./video-summary.js";
 import { createKeyPage } from "./api-key.js";
+import { initUpdater } from "./update-ui.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -1399,3 +1400,4 @@ async function pollState() {
   }
 }
 pollState();
+initUpdater();

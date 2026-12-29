@@ -109,6 +109,10 @@ html { scroll-padding-top: 64px; }
   scrollbar-color:#46455a transparent;
 }
 .site-header { background:#111119; padding-inline:clamp(14px,3vw,60px); min-height:60px }
+#updateButton { flex:none; padding:6px 10px; font-size:12px; border:1px solid #5a526e; background:#292437; }
+#updateMessage { max-width:360px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; color:#cbbaff; }
+#updateMessage[data-error="true"] { color:#ffaaa9; }
+@media (max-width:800px) { #updateMessage { display:none; } #updateButton { padding:6px 8px; } }
 .app { max-width:1860px; margin:auto; padding:20px clamp(14px,3vw,60px); gap:20px }
 .panel { border-radius:16px }
 button { border-radius:9px; background:#2c2c3b; transition:filter .15s,background .15s }
