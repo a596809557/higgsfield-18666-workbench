@@ -38,6 +38,8 @@ test("unknown, pending, loading and explicitly empty balances are distinct", () 
   assert.match(quotaValue({ lastError: "offline" }, "model"), /未知/);
   assert.match(quotaValue({ freeGensMap: {} }, "model"), /未提供/);
   assert.match(quotaValue({ freeGensMap: { model: 0 } }, "model"), /depleted/);
+  assert.match(quotaValue({ freeGensMap: { cameo: 1 } }, "magi_2_5"), />0<small>次/);
+  assert.match(quotaValue({ freeGensMap: null }, "magi_2_5"), /待查询/);
 });
 
 test("details show extra models including zero, legacy timestamps and escaped text", () => {

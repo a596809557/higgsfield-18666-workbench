@@ -80,3 +80,17 @@ test("distinct accounts without emails count separately and old balances are fla
   assert.equal(result.total, 3);
   assert.equal(result.saved, 2);
 });
+
+test("Magi 2.5 counts new quotas and treats older known snapshots without the key as zero", () => {
+  const rows = [
+    { id: "new1", freeGensMap: { magi_2_5: 2 } },
+    { id: "new2", freeGensMap: { magi_2_5: 2 } },
+    { id: "old", freeGensMap: { cameo: 1 } },
+    { id: "unknown", freeGensMap: null },
+  ];
+  const result = summarizeVideoQuotas(rows, ["magi_2_5"]);
+  assert.equal(result.total, 4);
+  assert.equal(result.models[0].remaining, 4);
+  assert.equal(result.models[0].reported, 3);
+  assert.equal(result.covered, 3);
+});

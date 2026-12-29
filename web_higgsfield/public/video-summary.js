@@ -17,7 +17,8 @@ function modelQuota(account, key) {
   const values = (quotaKeys[key] || [key])
     .map(alias => account.freeGensMap?.[alias])
     .filter(n => Number.isSafeInteger(n) && n >= 0);
-  return values.length ? Math.max(...values) : null;
+  if (values.length) return Math.max(...values);
+  return key === "magi_2_5" && account.freeGensMap ? 0 : null;
 }
 
 function quotaPool(key) {

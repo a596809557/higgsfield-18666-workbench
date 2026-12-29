@@ -96,6 +96,8 @@ export function quotaValue(account, key) {
   if (Number.isSafeInteger(value) && value >= 0) {
     return `<dd class="${value ? "available" : "depleted"}">${value}<small>次</small></dd>`;
   }
+  if (key === "magi_2_5" && account.freeGensMap)
+    return `<dd class="depleted">0<small>次</small></dd>`;
   if (account.source === "official" && !account.freeGensMap) return `<dd class="unreported">${account.webSyncing ? "同步中" : "待同步"}</dd>`;
   let label = "待查询";
   if (account.freeGensMap) label = "未提供";

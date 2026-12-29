@@ -60,9 +60,9 @@ test("OpenAI model list and ordered uploads against isolated workbench",async t=
     const catalog=await response.json(),me=await(await get("/api/v1/me")).json();
     assert.equal(catalog.object,"list");
     assert.deepEqual(catalog.data.map(m=>m.id),me.videoModels.map(m=>m.id));
-    assert.equal(catalog.data.length,8);
+    assert.equal(catalog.data.length,9);
     const workbench=await state();
-    assert.equal(Object.keys(workbench.models).length,9);
+    assert.equal(Object.keys(workbench.models).length,10);
     assert.equal(workbench.models.muse_image_2_0.output,"image");
     assert.ok(!catalog.data.some(m=>m.id==="muse_image_2_0"));
     for(const m of catalog.data){

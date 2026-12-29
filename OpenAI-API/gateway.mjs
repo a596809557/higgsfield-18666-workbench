@@ -137,7 +137,8 @@ function draft(body, state, chat, fileCount) {
 
 function video(task, file = {}) {
   const raw = String(task.status || "");
-  const failed = task.output ? file.failed === true : /失败|取消|failed|error|cancel|官网已完成/i.test(raw);
+  const retrying = /等待重试|轮询重试|准备重试/.test(raw);
+  const failed = task.output ? file.failed === true : !retrying && /失败|取消|failed|error|cancel|官网已完成/i.test(raw);
   const complete = Boolean(task.output && file.ready);
   const queued = /待提交|排队|等待|需核对/.test(raw);
   const status = complete ? "completed" : failed ? "failed" : queued ? "queued" : "in_progress";
@@ -148,6 +149,7 @@ function video(task, file = {}) {
     status, progress: complete ? 100 : 0, completed_at: null, expires_at: null, remixed_from_video_id: null,
     error: status === "failed" ? file.failed ? {code:"download_failed", message:"多次下载未获得可用视频。"}
       : raw === "官网已完成" ? {code:"content_unavailable",message:"官网手动完成的任务请到官网取回视频。"} : videoError(task) : null,
+    ...(complete && file.storage==="frame-r2-v1" ? {storage:"frame-r2-v1",storage_expires_ms:file.expires} : {}),
     requires_action: action, content_available: complete };
 }
 

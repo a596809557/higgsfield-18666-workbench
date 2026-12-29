@@ -74,6 +74,13 @@ const MODEL_LIMITS = {
     max: 45,
     slots: { image: 10, audio: 5, video: 5 },
   },
+  magi_2_5: {
+    label: "Magi 2.5",
+    resolutions: ["1080P"],
+    min: 4,
+    max: 30,
+    slots: { image: 50, audio: 10, video: 10 },
+  },
   animation_studio_video: {
     label: "Anime Studio",
     resolutions: ["480P", "1080P"],
@@ -94,7 +101,7 @@ const MODEL_LIMITS = {
 };
 const MODEL_ORDER = ["kling_4_5_preview","muse_video_2_0","seedance_2_6","cameo",
   "animation_studio_video","hf_mult_motion_control","muse_image_2_0",
-  "seedance_2_6_flash","happy_wan"];
+  "seedance_2_6_flash","happy_wan","magi_2_5"];
 const renderVideoSummary = createVideoSummary(Object.fromEntries(MODEL_ORDER
   .filter(key=>!MODEL_LIMITS[key].imageOutput).map(key=>[key,MODEL_LIMITS[key]])));
 const accountPanel = createAccountPanel({ api, jsonBody, refresh, models: MODEL_LIMITS, escape: escapeHtml,

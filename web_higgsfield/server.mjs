@@ -8,10 +8,12 @@ import { createBatch, holdFree } from "./parallel-submit.mjs";
 import { defaults, parsePolicy, fitsFree, freeQuota, sameAccount, selectAccount, clearRetry, beginAttempt,
   scheduleBusy, scheduleTransient, scheduleConfirmedFailure, retryableGenerationFailure, transientUploadReason, definiteRejection, isWaitingRetry, nextWake, quotaDenied } from "./queue-policy.mjs";
 import { EXTRA_MODELS, buildExtraPayload, isImageTask, outputFileType } from "./model-extras.mjs";
+import { MAGI_MODEL, buildMagiPayload } from "./magi-model.mjs";
 import { officialAccounts } from "./official-accounts.mjs";
 import { firefoxAccounts, isFirefoxId } from "./firefox-accounts.mjs";
 import { accountWindows } from "./account-window.mjs";
 import { localKeyManager } from "./local-key.mjs";
+import { config as deliveryConfig, createDelivery, rangedFile } from "./workbench-transfer.mjs";
 import { createWebSync } from "./web-quota.mjs";
 import { createBrowserImport } from "./browser-import.mjs";
 import { browserLaunchArgs, powershellLiteral, shouldActivateBrowser } from "./browser-window-policy.mjs";
@@ -100,11 +102,12 @@ const MODELS = {
     maxDuration: 45,
     free: { resolutions: ["480P", "720P", "1080P"], maxDuration: 45 },
   },
+  magi_2_5: MAGI_MODEL,
   ...EXTRA_MODELS,
 };
 const MODEL_ORDER = ["kling_4_5_preview","muse_video_2_0","seedance_2_6","cameo",
   "animation_studio_video","hf_mult_motion_control","muse_image_2_0",
-  "seedance_2_6_flash","happy_wan"];
+  "seedance_2_6_flash","happy_wan","magi_2_5"];
 const CAMEO_MAX_IMAGES = 10;
 const VIDEO_URL_IGNORE_KEYS = new Set([
   "input", "params", "medias", "request", "reference_elements",
@@ -1544,6 +1547,8 @@ function buildJobPayload(task, prompt, medias, account) {
       },
       use_unlim: false,
     };
+  } else if (task.model === "magi_2_5") {
+    payload = buildMagiPayload(task, prompt, medias);
   } else if (Object.hasOwn(EXTRA_MODELS, task.model)) {
     ({path:submitPath,payload}=buildExtraPayload(task,prompt,medias));
   } else {
@@ -1991,10 +1996,14 @@ async function pollTask(task, account, taskId) {
       }
       if (!url) throw new Error(`任务完成但没有取到${isImageTask(task) ? "图片" : "视频"} URL`);
       task.output = url;
-      task.status = `${account.email} 已完成`;
+      task.status = cloud.applies(task) ? "视频转存中" : `${account.email} 已完成`;
       log(`${account.email} 任务完成 ${taskId}`);
       // Persist the provider result independently of the often much slower download.
       await saveState();
+      if (cloud.applies(task)) {
+        cloud.status(task);
+        return;
+      }
       try {
         const local = await ensureTaskVideoFile(task);
         log(`已自动下载：${local}`);
@@ -2068,6 +2077,7 @@ async function captureBrowser(port) {
 
 const downloads = new WeakMap();
 const downloadErrors = new WeakMap();
+const cloud = createDelivery(deliveryConfig(DATA_DIR), {save:saveState,local:ensureTaskVideoFile,log});
 
 async function readableTaskFile(file, task) {
   if (!file) return false;
@@ -2097,6 +2107,10 @@ function ensureTaskVideoFile(task) {
 async function downloadTaskVideo(task) {
   if (await readableTaskFile(task.localOutput,task)) return task.localOutput;
   if (!task.output) throw new Error(`没有可预览的${isImageTask(task) ? "图片" : "视频"}地址`);
+  if (task.cloudTransfer && !isImageTask(task)) {
+    const target=await rangedFile(task,DOWNLOAD_DIR);
+    if(target){task.localOutput=target;await saveState();return target}
+  }
   const response = await fetch(task.output, {signal:AbortSignal.timeout(180000)});
   if (response.status !== 200) {
     await response.body?.cancel();
@@ -2546,6 +2560,7 @@ async function handleApi(req, res, url) {
       animeLanguage: String(body.animeLanguage || ""),
       animeFps: Number(body.animeFps || 24),
       ...requestMeta,
+      ...(apiAutoSubmit && cloud.enabled && spec.output !== "image" ? {cloudTransfer:true} : {}),
       execution,
       autoSubmit,
       accountId: assigned?.id || "",
@@ -2683,6 +2698,7 @@ async function handleApi(req, res, url) {
     task.accountEmail = "";
     task.error = "";
     task.output = "";
+    delete task.cloudReadyUntil; delete task.transferFailures; delete task.transferRetryAt;
     enqueueTask(task);
     await saveState();
     log("手动提交任务，自动分配空闲账号");
@@ -2736,7 +2752,9 @@ async function handleApi(req, res, url) {
   if (req.method === "GET" && /^\/api\/tasks\/[0-9a-f-]{36}\/file-status$/.test(url.pathname)) {
     const task = state.tasks.find(t => t.id === url.pathname.split("/")[3] && !t.deleted);
     if (!task?.output) return json(res, { ready:false });
+    if (cloud.applies(task) && task.cloudReadyUntil>Date.now()) return json(res,cloud.status(task));
     if (await readableTaskFile(task.localOutput,task)) return json(res, { ready:true });
+    if (cloud.applies(task)) return json(res,cloud.status(task));
     const failure = downloadErrors.get(task);
     if (downloads.has(task)) return json(res, { ready:false });
     if (failure?.count >= 3) return json(res, { ready:false, failed:true });

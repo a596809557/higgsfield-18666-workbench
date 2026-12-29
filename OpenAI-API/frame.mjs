@@ -13,6 +13,7 @@ const limits = {
   kling_4_5_preview: [10,0,0], muse_video_2_0: [20,5,5], seedance_2_6: [30,10,10],
   seedance_2_6_flash: [10,5,5], cameo: [10,1,0], happy_wan: [10,5,5],
   animation_studio_video: [10,0,0], hf_mult_motion_control: [30,1,0],
+  magi_2_5: [50,10,10],
 };
 export { limits as mediaLimits };
 const kinds = ["image", "video", "audio"];
@@ -124,7 +125,9 @@ export function frameDraft(body, state) {
   for (const k of ["queue","optimize_prompt"]) {
     if (body[k] !== undefined && typeof body[k] !== "boolean") reject(k,"需要布尔值。");
   }
-  if (!Array.isArray(media) || media.length > 50) reject("media","media 必须是本机素材 ID 数组，最多 50 项。");
+  const maxMedia = model === "magi_2_5" ? 70 : 50;
+  if (!Array.isArray(media) || media.length > maxMedia)
+    reject("media","media 必须是本机素材 ID 数组，最多 " + maxMedia + " 项。");
   const groups = { image:[], video:[], audio:[] };
   const known = new Map(kinds.flatMap(kind => state.assets[kind].map(asset => [asset.id,kind])));
   for (const id of media) {
